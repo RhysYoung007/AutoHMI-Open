@@ -1,0 +1,35 @@
+{
+  "schema": "studio.native_profile.v2",
+  "kind": "history_data_display",
+  "format": 492,
+  "source_master": "experiments/samples/flat_native_master.cmtp",
+  "leading_class_tag": "0x8001",
+  "start_offset": 6123687,
+  "end_offset": 6138062,
+  "bytes": 14375,
+  "sha256": "cf9fd059565c87d63c9d86ac87830cee71aa5349d76de23a3c459d7e031f0216",
+  "part_type": 67,
+  "rect_offset": 374,
+  "default_rect": [
+    45,
+    395,
+    344,
+    594
+  ],
+  "nested_mfc_classes": [],
+  "explicit_mfc_decls": [],
+  "implicit_mfc_refs": [],
+  "needs_class_remap": false,
+  "binding_hints": {
+    "device_ref": "MainPLC (UTF-16LE @282)",
+    "caption_offset": 312,
+    "datalog_index": "uncalibrated",
+    "datalog_index_candidate": {
+      "status": "candidate_from_hmitest_ab_pair",
+      "anchor_hex": "000239",
+      "note": "HmiTest 双等长 pt=57 (12576B, 仅差 26B) 实测 +446 (pt_echo+1) 为 0x00 vs 0x01；本历史文件 part_type=67（实际 pt=57 母本见 event_display_flat_492.bin）"
+    },
+    "column_widths": "uncalibrated",
+    "time_format": "uncalibrated"
+  }
+}

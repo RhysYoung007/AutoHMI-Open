@@ -1,0 +1,29 @@
+{
+  "schema": "studio.native_profile.v2",
+  "kind": "recipe_view",
+  "format": 492,
+  "source_master": "demo/anli/HmiTest.cmtp",
+  "leading_class_tag": "0x8001",
+  "start_offset": 7778511,
+  "end_offset": 7779148,
+  "bytes": 637,
+  "sha256": "9023f7c77fd2272f586f5a9c68be02abc1fb9f5b904296af642bc9377c2b5d2b",
+  "part_type": 67,
+  "base_off": 336,
+  "rect_offset": 367,
+  "default_rect": [
+    169,
+    52,
+    1696,
+    773
+  ],
+  "tail_bytes": 1,
+  "state_label_count": 6,
+  "nested_mfc_classes": [],
+  "implicit_mfc_refs": [],
+  "needs_class_remap": false,
+  "binding_hints": {
+    "recipe_name": "uncalibrated",
+    "required_diff_samples": "需两份仅改变配方数据库名的 fmt=492 pt=67 同源 .cmtp 差分标定"
+  }
+}

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeinviewStudio · 威纶通高保真工程工作台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='data' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231668DC'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' font-family='sans-serif' font-weight='700' fill='white'%3EW%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 极简双排顶栏（P4-1 伯途化清透白蓝工业风） -->
+  <header class="wb-header">
+    <div class="wb-topbar">
+      <div class="wb-brand">
+        <span class="wb-logo">W</span>
+        <span class="wb-brand-name">WeinviewStudio</span>
+        <span id="project-badge" class="wb-badge">未打开工程</span>
+        <span id="mode-badge" class="wb-badge wb-badge-muted" title="whmi/2=原位保真补丁模式；whmi/3=自由新建模式">whmi/3 新建</span>
+        <span id="version-badge" class="wb-badge wb-badge-muted" hidden></span>
+      </div>
+
+      <div class="wb-actions">
+        <input id="file-upload-input" type="file" accept=".cmtp,.emtp" hidden />
+        <button id="btn-topbar-import" class="wb-btn wb-btn-primary" type="button" title="上传并解析本地 .cmtp / .emtp 工程">打开工程</button>
+        <button id="btn-export-whmi2" class="wb-btn" type="button" title="按 whmi/2 原位回写并导出保真 .cmtp">导出保真 .cmtp</button>
+        <button id="btn-open-commissioning" class="wb-btn" type="button" title="零硬件联调台：Virtual PLC + 宏沙盒 + 竞态雷达一键出厂点检">零硬件联调台</button>
+        <button id="btn-open-kb" class="wb-btn wb-btn-accent" type="button" title="知识伴随、统一体检与 PLC↔HMI 交叉核验">知识 &amp; 体检</button>
+        <button id="btn-quick-coater" class="wb-btn" type="button" title="一键只读加载锂电行业涂布机示例">涂布机示例</button>
+        <button id="btn-tryrun-toggle" class="wb-btn wb-btn-accent" type="button" title="0 秒轻量交互预览（点击开关切换状态 / 动态数值）"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>0秒试跑</button>
+        <button id="btn-live-modbus-toggle" class="wb-btn" type="button" title="纯只读 Modbus TCP 旁路在线监控 (FC01/FC03)"><span id="live-dot" class="live-dot"></span>在线监看</button>
+        <div class="wb-divider"></div>
+        <div class="wb-zoom-group" aria-label="画布缩放">
+          <button id="btn-zoom-out" class="wb-btn wb-btn-icon" type="button" title="缩小"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+          <span id="zoom-label" class="wb-zoom-val">100%</span>
+          <button id="btn-zoom-in" class="wb-btn wb-btn-icon" type="button" title="放大"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+          <button id="btn-zoom-fit" class="wb-btn" type="button" title="适应画布">适应</button>
+        </div>
+        <div class="wb-divider"></div>
+        <button id="btn-open-surgical" class="wb-btn wb-btn-accent" type="button" title="Ctrl+K 离线外科手术批量改屏指令栏"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>指令 (Ctrl+K)</button>
+        <button id="btn-open-toolbox" class="wb-btn" type="button" title="按路径导入或其他工具"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>路径导入</button>
+      </div>
+    </div>
+
+    <!-- 8 域一级 Tab + 修改清单 -->
+    <nav id="domain-tabs" class="wb-tabs" role="tablist" aria-label="工程数据域">
+      <button class="wb-tab active" data-tab="controls" role="tab" aria-selected="true">画面控件 <span class="tab-cnt" id="cnt-controls">0</span></button>
+      <button class="wb-tab" data-tab="project" role="tab" aria-selected="false">工程属性</button>
+      <button class="wb-tab" data-tab="devices" role="tab" aria-selected="false">设备 <span class="tab-cnt" id="cnt-devices">0</span></button>
+      <button class="wb-tab" data-tab="tags" role="tab" aria-selected="false">变量绑定 <span class="tab-cnt" id="cnt-tags">0</span></button>
+      <button class="wb-tab" data-tab="pictures" role="tab" aria-selected="false">图库 <span class="tab-cnt" id="cnt-pictures">0</span></button>
+      <button class="wb-tab" data-tab="alarms" role="tab" aria-selected="false">报警 <span class="tab-cnt" id="cnt-alarms">0</span></button>
+      <button class="wb-tab" data-tab="macros" role="tab" aria-selected="false">宏 <span class="tab-cnt" id="cnt-macros">0</span></button>
+      <button class="wb-tab" data-tab="jsobj" role="tab" aria-selected="false">JS 元件 <span class="tab-cnt" id="cnt-jsobj">0</span></button>
+      <button class="wb-tab" data-tab="others" role="tab" aria-selected="false">其他功能 <span class="tab-cnt" id="cnt-others">0</span></button>
+      <button class="wb-tab" data-tab="remap" role="tab" aria-selected="false">换型映射</button>
+      <button class="wb-tab" data-tab="safety" role="tab" aria-selected="false">安全体检 <span class="tab-cnt" id="cnt-safety">0</span></button>
+      <button class="wb-tab" data-tab="diff" role="tab" aria-selected="false">版本比对</button>
+      <button class="wb-tab" data-tab="notes" role="tab" aria-selected="false">识别说明 <span class="tab-cnt" id="cnt-notes">0</span></button>
+      <button id="btn-open-changes" class="wb-tab wb-tab-changes" type="button">修改清单 <span class="tab-cnt" id="cnt-changes">0</span></button>
+    </nav>
+    <!-- V4: 零侵入只读 Modbus TCP 旁路在线监控条 -->
+    <div id="live-modbus-bar" class="live-bar" hidden>
+      <span class="wb-pill wb-pill-live" style="font-weight:700">只读旁路 FC01/FC03</span>
+      <label>IP <input id="mb-host" class="wb-input insp-mono" style="width:120px;height:24px" value="127.0.0.1" /></label>
+      <label>端口 <input id="mb-port" class="wb-input insp-mono" style="width:70px;height:24px" type="number" value="502" /></label>
+      <label>站号 <input id="mb-unit" class="wb-input insp-mono" style="width:54px;height:24px" type="number" value="1" /></label>
+      <label>周期(ms) <input id="mb-interval" class="wb-input insp-mono" style="width:68px;height:24px" type="number" min="200" value="800" /></label>
+      <button id="btn-mb-connect" class="wb-btn wb-btn-primary" style="height:24px" type="button">开始采集</button>
+      <button id="btn-mb-stop" class="wb-btn" style="height:24px" type="button" hidden>停止</button>
+      <span id="mb-status" class="insp-mono" style="font-size:11.5px;color:var(--text-sub)">未连接</span>
+    </div>
+  </header>
+
+  <!-- 主工作区 -->
+  <main class="wb-main">
+    <!-- 视图 1：画面控件三栏工作台 -->
+    <section id="view-controls" class="wb-workbench">
+      <!-- 左侧：窗口下拉 + 扁平窗口列表 -->
+      <aside id="dock-left-panel" class="wb-left" data-dock="left">
+        <div class="wb-left-head">
+          <div class="wb-panel-head-row">
+            <span class="wb-panel-label">窗口导航</span>
+            <button id="btn-dock-left" class="wb-dock-btn" type="button" title="折叠左侧窗口栏" aria-pressed="false">
+              <svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+          </div>
+          <select id="win-group-select" class="wb-select" aria-label="窗口分组">
+            <option value="business">业务窗口</option>
+            <option value="system">系统窗口</option>
+          </select>
+          <input id="win-search-input" class="wb-input" type="search" placeholder="筛选窗口 / 拼音如 tb…" />
+        </div>
+        <div id="win-list" class="wb-win-list" role="listbox" aria-label="窗口列表"></div>
+        <div class="wb-left-foot">
+          <span id="win-meta-summary">0 个窗口</span>
+        </div>
+      </aside>
+
+      <!-- 中央：满屏原图画布 -->
+      <section class="wb-center">
+        <div id="canvas-toolbar" class="wb-canvas-bar">
+          <span id="active-win-title" class="wb-canvas-title">请打开工程或点击「涂布机示例」</span>
+          <span id="active-win-dims" class="wb-canvas-meta"></span>
+          <span id="underlay-pill" class="wb-pill" hidden></span>
+          <span id="tryrun-pill" class="wb-pill wb-pill-live" hidden>● 0秒试跑预览中 · 点击开关可切换状态</span>
+          <span id="addr-hl-pill" class="wb-pill wb-pill-warn" hidden></span>
+          <div class="wb-c-tools">
+            <div id="lang-switch-bar" class="seg-bar" role="group" aria-label="多语言切换">
+              <button class="seg-btn active" data-lang="L1" type="button">L1</button>
+              <button class="seg-btn" data-lang="L2" type="button">L2</button>
+              <button class="seg-btn" data-lang="L3" type="button">L3</button>
+              <button class="seg-btn" data-lang="L4" type="button">L4</button>
+            </div>
+            <div id="state-switch-bar" class="seg-bar" role="group" aria-label="多状态切换">
+              <button class="seg-btn active" data-state="0" type="button">S0</button>
+              <button class="seg-btn" data-state="1" type="button">S1</button>
+              <button class="seg-btn" data-state="2" type="button">S2</button>
+              <button class="seg-btn" data-state="3" type="button">S3</button>
+              <button class="seg-btn" data-state="4" type="button">S4</button>
+              <button class="seg-btn" data-state="5" type="button">S5</button>
+            </div>
+            <button id="btn-toggle-addr-overlay" class="wb-mini-toggle" type="button" title="在画布控件上透视显示绑定地址">显示地址</button>
+            <button id="btn-toggle-underlay" class="wb-mini-toggle active" type="button" title="显示或隐藏底层叠底窗口">底层窗</button>
+            <div class="wb-divider-sm"></div>
+            <div class="wb-pop-wrap">
+              <button id="btn-arrange-menu" class="wb-mini-toggle" type="button" title="排列：对齐 / 等距分布 / 等宽等高"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><rect x="6" y="10" width="5" height="8" rx="1"/><rect x="13" y="10" width="5" height="5" rx="1"/></svg>排列</button>
+              <div id="arrange-popover" class="wb-popover" hidden>
+                <button type="button" data-arrange="align-left">左对齐</button>
+                <button type="button" data-arrange="align-right">右对齐</button>
+                <button type="button" data-arrange="align-top">顶对齐</button>
+                <button type="button" data-arrange="align-bottom">底对齐</button>
+                <hr />
+                <button type="button" data-arrange="dist-h">水平等距分布</button>
+                <button type="button" data-arrange="dist-v">垂直等距分布</button>
+                <hr />
+                <button type="button" data-arrange="match-width">等宽匹配</button>
+                <button type="button" data-arrange="match-height">等高匹配</button>
+              </div>
+            </div>
+            <button id="btn-format-painter" class="wb-mini-toggle" type="button" title="格式刷：复制当前控件样式并点击目标粘贴"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/><path d="M12 11v4"/><path d="M10 15h4v5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1z"/></svg>格式刷</button>
+            <button id="btn-lock-obj" class="wb-mini-toggle" type="button" title="锁定/解锁选中控件（锁定后防误拖）"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>锁定</button>
+            <button id="btn-hide-obj" class="wb-mini-toggle" type="button" title="编辑态显隐切换"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>显隐</button>
+            <button id="btn-font-replace" class="wb-mini-toggle" type="button" title="全局字体一键替换"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>字体</button>
+          </div>
+        </div>
+
+        <div id="canvas-viewport" class="wb-viewport">
+          <button id="dock-edge-left" class="wb-dock-edge wb-dock-edge-left" type="button" title="展开左侧窗口栏" hidden><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+          <button id="dock-edge-right" class="wb-dock-edge wb-dock-edge-right" type="button" title="展开右侧检查器" hidden><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <div id="empty-state" class="wb-empty">
+            <div class="wb-empty-icon"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg></div>
+            <h2>WeinviewStudio 纯净工程工作台</h2>
+            <p>支持只读导入 `.cmtp` / `.emtp`，秒级还原叠底窗口、内嵌原图 PNG、业务控件与 8 域工程清单。</p>
+            <div class="wb-empty-actions">
+              <button id="btn-empty-import" class="wb-btn wb-btn-primary" type="button">打开本地工程</button>
+              <button id="btn-empty-coater" class="wb-btn" type="button">加载涂布机示例（窗 11）</button>
+            </div>
+          </div>
+          <div id="canvas-stage-wrap" class="wb-stage-wrap" hidden>
+            <div id="canvas-stage" class="wb-stage">
+              <div id="layer-underlay" class="wb-layer"></div>
+              <div id="layer-objects" class="wb-layer"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧：结构化卡片检查器 -->
+      <aside id="dock-right-panel" class="wb-right" data-dock="right">
+        <div class="wb-right-head">
+          <button id="btn-dock-right" class="wb-dock-btn" type="button" title="折叠右侧检查器" aria-pressed="false">
+            <svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <span class="wb-panel-label">属性检查器</span>
+          <div class="wb-alloc-mini">
+            <select id="alloc-bank-select" class="wb-select-mini" aria-label="本机地址区">
+              <option value="LW">LW</option>
+              <option value="LB">LB</option>
+            </select>
+            <button id="btn-alloc-local-addr" class="wb-mini-toggle" type="button" title="自动分配空闲无冲突本机 LB/LW（1000..7999）">分配空闲</button>
+          </div>
+        </div>
+        <div id="inspector-body" class="wb-inspector">
+          <div class="insp-card">
+            <div class="insp-title">检查器</div>
+            <p class="insp-muted">点击画布中任意控件查看原图缩略图、四宫格坐标与地址绑定。</p>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 视图 2..9：8 域数据清单 -->
+    <section id="view-domain" class="wb-domain-view" hidden>
+      <div id="domain-content" class="wb-domain-inner"></div>
+    </section>
+  </main>
+
+  <!-- 底部极简 IDE 状态栏 -->
+  <footer id="ide-statusbar" class="wb-statusbar" aria-label="IDE 状态栏">
+    <span id="sb-mode-capsule" class="sb-capsule">设计模式</span>
+    <span id="sb-rev" class="sb-meta insp-mono">Rev #1</span>
+    <span class="wb-divider-sm"></span>
+    <span id="sb-coords" class="sb-meta insp-mono">X:—  Y:—  W:—  H:—</span>
+    <span id="sb-sel-count" class="sb-meta">未选中</span>
+    <span class="sb-spacer"></span>
+    <label class="sb-snap"><input id="snap-toggle" type="checkbox" checked />网格吸附 (8px)</label>
+    <div class="sb-zoom">
+      <span>缩放</span>
+      <input id="zoom-slider" type="range" min="1" max="300" value="100" aria-label="画布缩放滑块" />
+    </div>
+    <span class="sb-hint">Ctrl+点选多选 · Ctrl+K 批量改屏 · 支持拼音首字母筛选</span>
+  </footer>
+
+  <!-- 全局字体替换轻量弹窗 -->
+  <div id="font-replace-modal" class="wb-modal" hidden>
+    <div class="wb-modal-card" style="width:420px">
+      <div class="wb-modal-head">
+        <span>全局字体替换</span>
+        <button id="btn-close-font-modal" class="wb-btn wb-btn-icon" type="button"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="wb-modal-body">
+        <label class="wb-field-label" for="font-replace-select">目标字体</label>
+        <select id="font-replace-select" class="wb-select">
+          <option value="Microsoft YaHei UI">Microsoft YaHei UI（推荐离线安全）</option>
+          <option value="Microsoft YaHei">Microsoft YaHei</option>
+          <option value="SimHei">SimHei（黑体）</option>
+          <option value="SimSun">SimSun（宋体）</option>
+          <option value="Arial">Arial</option>
+          <option value="Consolas">Consolas</option>
+        </select>
+        <label class="wb-field-label" for="font-replace-scope">作用范围</label>
+        <select id="font-replace-scope" class="wb-select">
+          <option value="window">仅当前窗口</option>
+          <option value="project">全工程所有业务窗口</option>
+        </select>
+      </div>
+      <div class="wb-modal-foot">
+        <button id="btn-cancel-font-modal" class="wb-btn" type="button">取消</button>
+        <button id="btn-apply-font-replace" class="wb-btn wb-btn-primary" type="button">立即替换</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 路径只读导入轻量弹窗 -->
+  <div id="path-import-modal" class="wb-modal" hidden>
+    <div class="wb-modal-card">
+      <div class="wb-modal-head">
+        <span>按本机路径只读导入工程</span>
+        <button id="btn-close-path-modal" class="wb-btn wb-btn-icon" type="button"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="wb-modal-body">
+        <label class="wb-field-label" for="path-import-input">工程路径（`.cmtp` 或 `.emtp`，只读解析零修改原件）</label>
+        <input id="path-import-input" class="wb-input" type="text" placeholder="例如：D:\Projects\coating.cmtp" />
+        <div id="path-import-error" class="wb-error-msg" hidden></div>
+      </div>
+      <div class="wb-modal-foot">
+        <button id="btn-cancel-path-modal" class="wb-btn" type="button">取消</button>
+        <button id="btn-confirm-path-import" class="wb-btn wb-btn-primary" type="button">立即解析</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻量修改清单侧滑抽屉 -->
+  <aside id="changes-drawer" class="wb-drawer" hidden>
+    <div class="wb-drawer-head">
+      <span>修改清单（前后 Diff · 支持单条撤回）</span>
+      <div style="display:flex;gap:6px">
+        <button id="btn-clear-changes" class="wb-btn" type="button">清空</button>
+        <button id="btn-close-changes" class="wb-btn wb-btn-icon" type="button"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+    </div>
+    <div id="changes-drawer-body" class="wb-drawer-body"></div>
+    <div id="changes-drawer-foot" class="wb-drawer-foot">
+      <div id="patch-audit-box" class="patch-audit-box" hidden></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button id="btn-patch-reload" class="wb-btn" type="button" hidden>立即重读验证</button>
+        <a id="btn-patch-download" class="wb-btn" href="#" download hidden style="text-decoration:none">下载新工程</a>
+        <button id="btn-patch-export" class="wb-btn wb-btn-primary" type="button">一键原位回写导出</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 离线 Ctrl+K 外科手术指令栏 -->
+  <div id="surgical-modal" class="wb-modal" hidden>
+    <div class="wb-modal-card" style="width:min(760px, 94vw)">
+      <div class="wb-modal-head">
+        <span>离线外科手术指令栏（Ctrl+K · Fail-Closed 校验）</span>
+        <button id="btn-close-surgical" class="wb-btn wb-btn-icon" type="button"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="wb-modal-body">
+        <div style="display:flex;gap:8px">
+          <input id="surgical-input" class="wb-input insp-mono" type="text" placeholder="例如：窗口11 LW10..LW20 偏移 +100" />
+          <button id="btn-surgical-preview" class="wb-btn wb-btn-primary" type="button">Dry-Run 预演</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="dom-link-btn" data-surg-preset="窗口11 LW10..LW20 偏移 +100" type="button">地址区间偏移</button>
+          <button class="dom-link-btn" data-surg-preset="全工程 替换 速度 为 线速度" type="button">文本批量替换</button>
+          <button class="dom-link-btn" data-surg-preset="窗口11 LW16 改为 LW200" type="button">精确地址替换</button>
+          <button class="dom-link-btn" data-surg-preset="窗口11 坐标 x +4" type="button">批量坐标微调</button>
+        </div>
+        <div id="surgical-result-box" style="max-height:300px;overflow:auto"></div>
+      </div>
+      <div class="wb-modal-foot">
+        <button id="btn-cancel-surgical" class="wb-btn" type="button">关闭</button>
+        <button id="btn-surgical-load-ops" class="wb-btn wb-btn-primary" type="button" disabled>一键装入修改清单</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- P6: 零硬件交互联调台抽屉（Virtual PLC + 宏沙盒 + 竞态雷达一键点检） -->
+  <aside id="commissioning-drawer" class="wb-drawer" hidden>
+    <div class="wb-drawer-head">
+      <span>零硬件交互联调台（默认 cMT3169X 1920×1080）</span>
+      <button id="btn-close-commissioning" class="wb-btn wb-btn-icon" type="button"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="wb-drawer-body" style="display:flex;flex-direction:column;gap:10px">
+      <div class="insp-card">
+        <div class="insp-title">目标机型</div>
+        <div id="comm-model-label" class="insp-mono" style="font-size:12px">cMT3169X (model_id=158) · 1920×1080 · .cmtp</div>
+      </div>
+      <div class="insp-card">
+        <div class="insp-title">Virtual PLC (Modbus TCP)</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+          <button id="btn-vplc-start" class="wb-btn wb-btn-primary" type="button">启动 PLC</button>
+          <button id="btn-vplc-stop" class="wb-btn" type="button">停止 PLC</button>
+          <span id="vplc-status" class="insp-mono" style="font-size:11.5px;align-self:center">已停止</span>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:6px;align-items:center">
+          <select id="vplc-bank" class="wb-select-mini">
+            <option value="holdings">4x (保持)</option>
+            <option value="inputs">3x (输入)</option>
+            <option value="coils">0x (线圈)</option>
+          </select>
+          <input id="vplc-addr" class="wb-input insp-mono" style="width:64px" type="number" value="0" />
+          <input id="vplc-val" class="wb-input insp-mono" style="width:76px" type="number" value="2400" />
+          <button id="btn-vplc-set" class="wb-btn" type="button">写入</button>
+        </div>
+      </div>
+      <div class="insp-card">
+        <div class="insp-title">宏沙盒快速试跑</div>
+        <textarea id="comm-macro-input" class="wb-input insp-mono" rows="5" style="width:100%;font-size:11px">macro_command main()
+unsigned short v0
+bool alarm_bit
+GetData(v0, "PLC", 3x, 1, 1)
+if v0 > 3000 then
+  alarm_bit = true
+else
+  alarm_bit = false
+end if
+SetData(alarm_bit, "Local HMI", LB, 1, 1)
+end macro_command</textarea>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <button id="btn-comm-run-macro" class="wb-btn" type="button">试跑宏</button>
+          <button id="btn-comm-factory-check" class="wb-btn wb-btn-primary" type="button">一键出厂点检</button>
+        </div>
+      </div>
+      <div id="comm-result-box" class="insp-card" style="font-size:12px">点击「一键出厂点检」运行机型合规 + 竞态雷达 + Virtual PLC 打点。</div>
+    </div>
+  </aside>
+
+  <!-- V2-Phase2.5: 知识伴随、统一体检与 PLC↔HMI 交叉核验抽屉 -->
+  <aside id="kb-drawer" class="wb-drawer kb-drawer" hidden aria-label="知识伴随与交叉核验">
+    <div class="wb-drawer-head">
+      <span>知识伴随 &amp; 统一体检 &amp; 交叉核验</span>
+      <button id="btn-close-kb" class="wb-btn" type="button">关闭</button>
+    </div>
+    <div class="wb-drawer-body">
+      <div class="insp-card">
+        <div class="insp-title">工程伴随 FAQ 自动召回</div>
+        <div id="kb-auto-recall-box" style="margin-top:6px;font-size:12px" class="insp-muted">打开任意 .cmtp / .emtp 工程后自动按机型与 PLC 驱动推送官方 FAQ 摘要。</div>
+      </div>
+
+      <div class="insp-card">
+        <div class="insp-title">官方手册 / FAQ / 系统寄存器毫秒检索</div>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <input id="kb-query-input" class="wb-input" style="flex:1" type="text" placeholder="如：西门子标签通讯可读不可写 / LW9010 / CODESYS" />
+          <button id="btn-kb-search" class="wb-btn wb-btn-primary" type="button">检索</button>
+        </div>
+        <div id="kb-result-box" style="margin-top:8px;font-size:12px">输入关键词实时检索本地 SQLite FTS5 知识库（点击条目展开完整排查步骤）。</div>
+        <div id="kb-doc-viewer" class="kb-doc-viewer" hidden></div>
+      </div>
+
+      <div class="insp-card">
+        <div class="insp-title">统一体检（硬缺陷 vs 工程提醒）</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:6px">
+          <button id="btn-kb-run-doctor" class="wb-btn wb-btn-primary" type="button">运行统一体检</button>
+          <span class="insp-muted" style="font-size:11px">合并 hmi_doctor + safety_audit + race + FAQ</span>
+        </div>
+        <div id="kb-doctor-box" style="margin-top:8px;font-size:12px">尚未运行体检。</div>
+      </div>
+
+      <div class="insp-card">
+        <div class="insp-title">PLC↔HMI 符号双向交叉核验</div>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <input id="kb-cc-plc-input" class="wb-input insp-mono" style="flex:1" type="text" placeholder="输入本机 PLC 工程路径 (.ap*/.smc2/.L5X/.xml/.csv)" />
+          <button id="btn-kb-cross-check" class="wb-btn" type="button">核验</button>
+        </div>
+        <div id="kb-cc-result-box" style="margin-top:8px;font-size:12px" class="insp-muted">基于当前已打开工程的正向端口符号区与 PLC 点表做双向差集，精准检出死标签。</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 轻量 Toast 提示 -->
+  <div id="wb-toast" class="wb-toast" hidden></div>
+
+  <script src="app.js"></script>
+  <script src="v45_ide_ux.js"></script>
+</body>
+</html>

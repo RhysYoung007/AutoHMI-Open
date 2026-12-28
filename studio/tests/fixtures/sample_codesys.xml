@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Symbolconfiguration xmlns="http://www.3s-software.com/schemas/Symbolconfiguration.xsd">
+  <NodeList>
+    <Node name="Application">
+      <Node name="GVL">
+        <Node name="Oven1_TempPV" type="T_REAL" access="ReadOnly" />
+        <Node name="Line1_PressPV" type="T_REAL" access="ReadOnly" />
+        <Node name="Oven1_TempSP" type="T_REAL" access="ReadWrite" />
+        <Node name="Motor1_SpeedLimit" type="T_INT" access="ReadWrite" />
+        <Node name="EmergencyStop_Fault" type="T_BOOL" access="ReadOnly" />
+        <Node name="Oven1_OverTemp_Alm" type="T_BOOL" access="ReadOnly" />
+        <Node name="MainMotor_RunCmd" type="T_BOOL" access="ReadWrite" />
+        <Node name="AirValve_OpenCmd" type="T_BOOL" access="ReadWrite" />
+      </Node>
+    </Node>
+  </NodeList>
+</Symbolconfiguration>

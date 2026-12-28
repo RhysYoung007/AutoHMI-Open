@@ -1,0 +1,8 @@
+name,address,data_type,access,unit,min,max,decimals
+烘箱温度PV,LW100,REAL,ro,℃,0,300,1
+涂布压力PV,LW102,REAL,ro,bar,0,10,2
+烘箱温度设定SP,LW104,REAL,rw,℃,0,300,1
+急停报警,LB100,BOOL,ro,,0,1,0
+主电机故障,LB101,BOOL,ro,,0,1,0
+主电机启停,LB102,BOOL,rw,,0,1,0
+放卷气缸,LB103,BOOL,rw,,0,1,0

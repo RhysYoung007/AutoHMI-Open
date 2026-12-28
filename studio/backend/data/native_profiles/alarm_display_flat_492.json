@@ -1,0 +1,31 @@
+{
+  "schema": "studio.native_profile.v2",
+  "kind": "alarm_display",
+  "format": 492,
+  "source_master": "experiments/samples/flat_native_master.cmtp",
+  "leading_class_tag": "0x8001",
+  "start_offset": 6098734,
+  "end_offset": 6100091,
+  "bytes": 1357,
+  "sha256": "ef019e229760c5694b91f6d5c4c96cbd7554d81711c718ec78ef4eb55f96445c",
+  "part_type": 38,
+  "rect_offset": 905,
+  "default_rect": [
+    68,
+    122,
+    508,
+    302
+  ],
+  "nested_mfc_classes": [],
+  "explicit_mfc_decls": [],
+  "implicit_mfc_refs": [],
+  "needs_class_remap": false,
+  "binding_hints": {
+    "style": "flat (3D 银边已去除，含 Events 标题)",
+    "italic": false,
+    "caption_text": "Events @357 (7B ASCII)",
+    "category_range": "uncalibrated",
+    "bg_header_text_grid": "CBaseObjectData.state_colors (P7-E4 verified)",
+    "required_diff_samples": "需 2 份单参数差异 .cmtp：cat_min=0/max=255 vs cat_min=1/max=3"
+  }
+}

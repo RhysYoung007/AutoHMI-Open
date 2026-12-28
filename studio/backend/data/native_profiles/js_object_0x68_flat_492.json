@@ -1,0 +1,25 @@
+{
+  "schema": "studio.native_profile.v2",
+  "kind": "js_object",
+  "format": 492,
+  "source_master": "demo/anli/HmiTest.cmtp",
+  "leading_class_tag": "0x8001",
+  "object_header_sig": "0x0180680500",
+  "start_offset": 7992098,
+  "end_offset": 8002100,
+  "bytes": 10002,
+  "sha256": "2f22134961be96422cb4a9c2db505b573ed2080453abfd5e7b07e10485a1e29d",
+  "part_type": 104,
+  "rect_offset": 44,
+  "rect_encoding": "<4H",
+  "default_rect": [
+    36,
+    102,
+    324,
+    373
+  ],
+  "nested_mfc_classes": [],
+  "implicit_mfc_refs": [],
+  "needs_class_remap": false,
+  "note": "真 JS Object (0x68) 最小无引用样本，头文件签名 0x01 0x80 0x68 0x05 0x00（非 ff fe ff）"
+}

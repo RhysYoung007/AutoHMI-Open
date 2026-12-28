@@ -1,0 +1,29 @@
+{
+  "schema": "studio.native_profile.v2",
+  "kind": "event_display",
+  "format": 492,
+  "source_master": "experiments/samples/flat_native_master.cmtp",
+  "leading_class_tag": "0x8001",
+  "start_offset": 6100093,
+  "end_offset": 6115596,
+  "bytes": 15503,
+  "sha256": "9d0be12e8293f4096da546313c4d0a5606b2c916924215865b67eb8874bbba9b",
+  "part_type": 57,
+  "rect_offset": 413,
+  "default_rect": [
+    603,
+    23,
+    902,
+    222
+  ],
+  "nested_mfc_classes": [],
+  "explicit_mfc_decls": [],
+  "implicit_mfc_refs": [],
+  "needs_class_remap": false,
+  "binding_hints": {
+    "device_ref": "MainPLC (UTF-16LE @52)",
+    "datalog_index": "uncalibrated",
+    "required_diff_samples": "需 2 份单参数差异 .cmtp：datalog_index=0 vs datalog_index=1",
+    "style": "flat_native_master_win10 (P7-E4 verified: history_data_display pt=57)"
+  }
+}

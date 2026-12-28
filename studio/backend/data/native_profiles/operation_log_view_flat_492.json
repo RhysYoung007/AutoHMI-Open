@@ -1,0 +1,26 @@
+{
+  "schema": "studio.native_profile.v2",
+  "kind": "operation_log_view",
+  "format": 492,
+  "source_master": "experiments/samples/oplog_ab_pair/proj_default.cmtp",
+  "leading_class_tag": "0x8001",
+  "object_header_sig": "0x0180450200",
+  "start_offset": 2791079,
+  "end_offset": 2791625,
+  "bytes": 546,
+  "sha256": "73742e12120cb78827394a51e6f289dc75cc22da6d2731f8efbaec0123648f26",
+  "part_type": 69,
+  "rect_offset": 44,
+  "default_rect": [
+    27,
+    654,
+    950,
+    928
+  ],
+  "nested_mfc_classes": [],
+  "implicit_mfc_refs": [],
+  "needs_class_remap": false,
+  "binding_hints": {
+    "operation_log_source": "global_oplog"
+  }
+}

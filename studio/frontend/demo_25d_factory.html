@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeinviewStudio · 2.5D 等轴测工业数字孪生演示</title>
+  <style>
+    :root {
+      --bg: #DDE3EA;
+      --panel: rgba(255, 255, 255, 0.80);
+      --panel-line: rgba(148, 163, 184, 0.42);
+      --text: #0F172A;
+      --sub: #475569;
+      --blue: #2E86DE;
+      --yellow: #F5B800;
+      --orange: #F97316;
+      --green: #10B981;
+      --amber: #F59E0B;
+      --red: #EF4444;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: linear-gradient(180deg, #E8EEF4 0%, #D4DCE6 100%);
+      font-family: "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+      color: var(--text);
+      user-select: none;
+    }
+    #twin-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    }
+    /* 顶部金属质感标题栏 */
+    .hud-header {
+      position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 22px;
+      background: linear-gradient(180deg, rgba(248, 250, 252, 0.94) 0%, rgba(226, 232, 240, 0.86) 100%);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.45);
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(8px);
+    }
+    .hud-title {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 16px; font-weight: 700; letter-spacing: 0.02em; color: #0F172A;
+    }
+    .hud-badge {
+      padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: rgba(46, 134, 222, 0.14); color: #1D68B8; border: 1px solid rgba(46, 134, 222, 0.25);
+    }
+    .hud-kpis {
+      display: flex; align-items: center; gap: 18px; font-size: 12px; color: var(--sub);
+    }
+    .hud-kpi strong {
+      font-family: "Cascadia Mono", Consolas, monospace;
+      color: #0F172A; font-size: 14px; margin-left: 4px;
+    }
+    /* 左侧圆形工段切换钮 */
+    .hud-zones {
+      position: fixed; left: 20px; top: 50%; transform: translateY(-50%); z-index: 10;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .zone-btn {
+      width: 66px; height: 66px; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.9), rgba(226, 232, 240, 0.85));
+      color: #334155; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .zone-btn:hover { transform: scale(1.06); }
+    .zone-btn.active {
+      background: linear-gradient(145deg, #3B93EA, #1F6EC1);
+      color: #FFFFFF;
+      border-color: #93C5FD;
+      box-shadow: 0 8px 22px rgba(46, 134, 222, 0.36);
+    }
+    .zone-btn svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.8; fill: none; }
+    /* 右侧半透明圆角数据卡 */
+    .hud-right {
+      position: fixed; right: 18px; top: 68px; width: 248px; z-index: 10;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--panel-line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(8px);
+    }
+    .card-title {
+      font-size: 11.5px; font-weight: 700; color: var(--sub);
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+    }
+    .card-title span.mono { font-family: "Cascadia Mono", Consolas, monospace; color: #2E86DE; font-size: 10.5px; }
+    .plc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .plc-pill {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 5px 8px; border-radius: 8px; background: rgba(241, 245, 249, 0.9);
+      font-size: 11px; font-weight: 600; color: #1E293B;
+      border: 1px solid rgba(203, 213, 225, 0.6);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px rgba(16, 185, 129, 0.7); }
+    .dot.warn { background: var(--amber); box-shadow: 0 0 6px rgba(245, 158, 11, 0.75); }
+    .donut-wrap { display: flex; align-items: center; gap: 12px; }
+    .donut-val { font-family: "Cascadia Mono", Consolas, monospace; font-size: 22px; font-weight: 700; color: #0F172A; }
+    .donut-sub { font-size: 11px; color: var(--sub); }
+    /* 左下角实时报警卡 */
+    .hud-alarms {
+      position: fixed; left: 20px; bottom: 18px; width: 320px; z-index: 10;
+    }
+    .alarm-row {
+      display: flex; align-items: center; gap: 8px; font-size: 11px;
+      padding: 4px 0; border-bottom: 1px dashed rgba(203, 213, 225, 0.7);
+    }
+    .alarm-row:last-child { border-bottom: 0; }
+    .alarm-tag {
+      padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; color: #FFFFFF; flex-shrink: 0;
+    }
+    .alarm-tag.info { background: #2E86DE; }
+    .alarm-tag.warn { background: #F59E0B; }
+    .alarm-ts { margin-left: auto; color: #64748B; font-family: "Cascadia Mono", Consolas, monospace; font-size: 10px; }
+  </style>
+</head>
+<body>
+  <canvas id="twin-canvas"></canvas>
+
+  <header class="hud-header">
+    <div class="hud-title">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2E86DE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+      </svg>
+      <span>WeinviewStudio · 2.5D 等轴测数字孪生产线</span>
+      <span class="hud-badge">离线 Canvas · 0 CDN</span>
+    </div>
+    <div class="hud-kpis">
+      <div class="hud-kpi">产线状态 <strong id="kpi-state" style="color:#059669">自动运行</strong></div>
+      <div class="hud-kpi">节拍(件/分) <strong id="kpi-ppm">24.6</strong></div>
+      <div class="hud-kpi">当班产量 <strong id="kpi-out">1,284</strong></div>
+      <div class="hud-kpi">行车位置 <strong id="kpi-crane">LW100=0%</strong></div>
+    </div>
+  </header>
+
+  <nav class="hud-zones" aria-label="工段视图切换">
+    <button class="zone-btn active" data-zone="overview" type="button">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>总览</span>
+    </button>
+    <button class="zone-btn" data-zone="stamping" type="button">
+      <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="5" rx="1"/><line x1="12" y1="8" x2="12" y2="15"/><rect x="4" y="15" width="16" height="6" rx="1"/></svg>
+      <span>冲压</span>
+    </button>
+    <button class="zone-btn" data-zone="coating" type="button">
+      <svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><circle cx="16" cy="12" r="4"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+      <span>涂装</span>
+    </button>
+  </nav>
+
+  <aside class="hud-right">
+    <div class="card">
+      <div class="card-title">实时良率 <span class="mono">LW120</span></div>
+      <div class="donut-wrap">
+        <canvas id="donut-canvas" width="74" height="74"></canvas>
+        <div>
+          <div class="donut-val" id="yield-text">98.6%</div>
+          <div class="donut-sub">良品 1,266 / 返工 18</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">节拍趋势曲线 <span class="mono">LW122</span></div>
+      <canvas id="spark-canvas" width="218" height="64"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">PLC 工位在线状态 <span class="mono">LB100..103</span></div>
+      <div class="plc-grid" id="plc-grid">
+        <div class="plc-pill"><span>S1 冲压</span><span class="dot" id="dot-0"></span></div>
+        <div class="plc-pill"><span>S2 成型</span><span class="dot" id="dot-1"></span></div>
+        <div class="plc-pill"><span>S3 涂布</span><span class="dot" id="dot-2"></span></div>
+        <div class="plc-pill"><span>S4 烘干</span><span class="dot warn" id="dot-3"></span></div>
+      </div>
+    </div>
+  </aside>
+
+  <section class="hud-alarms card">
+    <div class="card-title">实时报警与事件 <span class="mono">ALARM</span></div>
+    <div id="alarm-list">
+      <div class="alarm-row"><span class="alarm-tag warn">预警</span><span>S4 烘干温区波动 ±2.1℃</span><span class="alarm-ts">LW204</span></div>
+      <div class="alarm-row"><span class="alarm-tag info">提示</span><span>双梁行车自动吊运周期正常</span><span class="alarm-ts">LB110</span></div>
+      <div class="alarm-row"><span class="alarm-tag info">提示</span><span>主输送带光电联锁就绪</span><span class="alarm-ts">LB112</span></div>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      "use strict";
+      const canvas = document.getElementById("twin-canvas");
+      const ctx = canvas.getContext("2d");
+      const donutCtx = document.getElementById("donut-canvas").getContext("2d");
+      const sparkCtx = document.getElementById("spark-canvas").getContext("2d");
+
+      // 内存模拟 PLC 寄存器总线（LB/LW）
+      const regs = {
+        LW100: 0,      // 行车位置 0..100
+        LW101: 0,      // 主冲压相位 0..360
+        LW120: 98.6,   // 实时良率
+        LW122: 24.6,   // 节拍
+        LB100: true, LB101: true, LB102: true, LB103: false,
+      };
+
+      const ZONES = {
+        overview: { cx: 0.48, cy: 0.56, scale: 1.00 },
+        stamping: { cx: 0.58, cy: 0.60, scale: 1.26 },
+        coating:  { cx: 0.35, cy: 0.54, scale: 1.26 },
+      };
+      let activeZone = "overview";
+      let cam = { ...ZONES.overview };
+      let targetCam = { ...ZONES.overview };
+      let phase = 0; // 0..2*PI 无缝循环周期
+      let manualStepMode = false;
+      const sparkPts = Array.from({ length: 24 }, (_, i) => 24.2 + Math.sin(i * 0.55) * 1.1);
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      // 2.5D 等轴测投影（世界坐标 wx, wy, wz -> 屏幕 sx, sy）
+      function iso(wx, wy, wz = 0) {
+        const W = window.innerWidth, H = window.innerHeight;
+        const s = cam.scale * Math.min(W / 1280, H / 720);
+        const sx = W * cam.cx + (wx - wy) * 0.866 * s;
+        const sy = H * cam.cy + (wx + wy) * 0.44 * s - wz * s;
+        return [sx, sy, s];
+      }
+
+      function poly(pts, fill, stroke, lw = 1) {
+        ctx.beginPath();
+        pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+      }
+
+      // 等轴测长方体（左亮/右暗/顶高光，含地面投射阴影）
+      function isoBox(wx, wy, wz, dx, dy, dz, topC, leftC, rightC, shadow = true) {
+        if (shadow && wz >= 0) {
+          const off = wz * 0.16 + 8;
+          poly([
+            iso(wx + off, wy + dy + off, 0),
+            iso(wx + dx + off, wy + dy + off, 0),
+            iso(wx + dx + off, wy + off, 0),
+            iso(wx + off, wy + off, 0),
+          ], "rgba(15, 23, 42, 0.11)", null);
+        }
+        const p000 = iso(wx, wy, wz), p100 = iso(wx + dx, wy, wz), p110 = iso(wx + dx, wy + dy, wz), p010 = iso(wx, wy + dy, wz);
+        const p001 = iso(wx, wy, wz + dz), p101 = iso(wx + dx, wy, wz + dz), p111 = iso(wx + dx, wy + dy, wz + dz), p011 = iso(wx, wy + dy, wz + dz);
+        poly([p010, p110, p111, p011], leftC, "rgba(15,23,42,0.12)", 0.8);
+        poly([p100, p110, p111, p101], rightC, "rgba(15,23,42,0.16)", 0.8);
+        poly([p001, p101, p111, p011], topC, "rgba(255,255,255,0.45)", 0.8);
+      }
+
+      // 使用 ctx.transform 仿射变换矩阵绘制等轴测旋转辊筒/仪表盘
+      function isoRoller(wx, wy, wz, r, angle, color) {
+        const [sx, sy, s] = iso(wx, wy, wz);
+        ctx.save();
+        ctx.transform(0.866 * s, 0.44 * s, 0, 1 * s, sx, sy);
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(15,23,42,0.3)";
+        ctx.stroke();
+        // 旋转辐条
+        for (let k = 0; k < 3; k++) {
+          const a = angle + k * (Math.PI * 2 / 3);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82);
+          ctx.strokeStyle = "#F8FAFC";
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawFloorGrid() {
+        const minX = -380, maxX = 400, minY = -280, maxY = 260, step = 40;
+        // 银灰地面基台
+        isoBox(minX, minY, -14, maxX - minX, maxY - minY, 14, "#E2E8F0", "#CBD5E1", "#94A3B8", false);
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+        ctx.lineWidth = 1;
+        for (let x = minX; x <= maxX; x += step) {
+          const a = iso(x, minY, 0), b = iso(x, maxY, 0);
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        }
+        for (let y = minY; y <= maxY; y += step) {
+          const a = iso(minX, y, 0), b = iso(maxX, y, 0);
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        }
+        // 后侧建筑半墙 + 工业蓝风管
+        isoBox(-380, -280, 0, 780, 14, 150, "#F1F5F9", "#E2E8F0", "#CBD5E1", false);
+        isoBox(-380, -280, 0, 14, 540, 150, "#F8FAFC", "#E2E8F0", "#CBD5E1", false);
+        // 工业蓝主风管
+        isoBox(-350, -250, 118, 700, 26, 22, "#60A5FA", "#2E86DE", "#1D68B8", false);
+        isoBox(-350, -220, 72, 22, 180, 20, "#60A5FA", "#2E86DE", "#1D68B8", false);
+      }
+
+      function drawConveyorAndItems(tNorm) {
+        // 主输送带底座
+        isoBox(-300, -18, 0, 620, 44, 24, "#64748B", "#475569", "#334155", true);
+        // 皮带面
+        isoBox(-296, -12, 24, 612, 32, 4, "#334155", "#1E293B", "#0F172A", false);
+        // 输送带虚线刻度滚动
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 16; i++) {
+          const tx = -290 + ((i * 38 + tNorm * 612) % 600);
+          const a = iso(tx, -10, 29), b = iso(tx, 18, 29);
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        }
+        // 连续移动工件（车壳/模组）
+        for (let i = 0; i < 4; i++) {
+          const u = (tNorm + i / 4) % 1;
+          const wx = -280 + u * 560;
+          const passWarn = (wx > 180 && wx < 260);
+          // 底座托盘
+          isoBox(wx, -6, 28, 42, 24, 8, "#CBD5E1", "#94A3B8", "#64748B", true);
+          // 工件主体（车壳轮廓）
+          isoBox(wx + 4, -3, 36, 34, 18, 14, passWarn ? "#FCD34D" : "#60A5FA", passWarn ? "#F59E0B" : "#2E86DE", passWarn ? "#D97706" : "#1D68B8", false);
+          isoBox(wx + 11, -1, 50, 18, 14, 9, "#E0F2FE", "#93C5FD", "#3B82F6", false);
+        }
+      }
+
+      function drawMainStations(tPhase) {
+        const xs = [-220, -70, 80, 220];
+        const names = ["S1 冲压", "S2 成型", "S3 涂布", "S4 烘干"];
+        xs.forEach((sx, i) => {
+          const isStamping = i < 2;
+          const wave = Math.sin(tPhase * 2 + i * 1.1);
+          const strokeZ = (wave * 0.5 + 0.5) * 26;
+          // 左右立柱
+          isoBox(sx - 28, -90, 0, 56, 36, 118, "#E2E8F0", "#CBD5E1", "#94A3B8", true);
+          isoBox(sx - 28, 52, 0, 56, 36, 118, "#E2E8F0", "#CBD5E1", "#94A3B8", true);
+          // 顶部横梁
+          isoBox(sx - 32, -96, 118, 64, 190, 24, "#F8FAFC", "#CBD5E1", "#64748B", false);
+          // 蓝槽体 / 动压头
+          if (isStamping) {
+            isoBox(sx - 20, -52, 68 + strokeZ * 0.85, 40, 102, 26, "#FCD34D", "#F5B800", "#CA8A04", false);
+          } else {
+            isoBox(sx - 22, -52, 74, 44, 102, 34, "#60A5FA", "#2E86DE", "#1D68B8", false);
+            isoRoller(sx + 24, -18, 54, 16, tPhase * 2 + i, "#2E86DE");
+            isoRoller(sx + 24, 24, 54, 16, -tPhase * 2 + i, "#3B82F6");
+          }
+          // 橙色机械臂（在工位侧方周期摆动）
+          const armSwing = Math.sin(tPhase + i * 1.5) * 14;
+          isoBox(sx - 44, 104, 0, 22, 22, 30, "#FDBA74", "#F97316", "#C2410C", true);
+          isoBox(sx - 40, 100 + armSwing * 0.4, 30, 14, 42, 12, "#FED7AA", "#FB923C", "#EA580C", false);
+          // 状态塔灯
+          const onGreen = i !== 3 || wave > -0.3;
+          isoBox(sx + 18, 64, 142, 10, 10, 22, onGreen ? "#34D399" : "#FCD34D", onGreen ? "#10B981" : "#F59E0B", onGreen ? "#059669" : "#D97706", false);
+          // 铭牌
+          const lbl = iso(sx, -110, 152);
+          ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+          ctx.font = "bold 11px 'Microsoft YaHei UI', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(names[i], lbl[0], lbl[1]);
+        });
+      }
+
+      function drawOverheadCrane(tPhase) {
+        // 轨道（贯穿前后）
+        isoBox(-360, -210, 198, 720, 10, 10, "#94A3B8", "#64748B", "#475569", false);
+        isoBox(-360, 180, 198, 720, 10, 10, "#94A3B8", "#64748B", "#475569", false);
+        // 黄色双梁行车往返
+        const cx = -240 + (Math.sin(tPhase) * 0.5 + 0.5) * 480;
+        const trolleyY = -60 + Math.sin(tPhase * 2) * 85;
+        regs.LW100 = Math.round((Math.sin(tPhase) * 0.5 + 0.5) * 100);
+        // 双主梁（明黄 #F5B800）
+        isoBox(cx - 18, -212, 208, 12, 404, 16, "#FFE066", "#F5B800", "#CA8A04", true);
+        isoBox(cx + 8, -212, 208, 12, 404, 16, "#FFE066", "#F5B800", "#CA8A04", false);
+        // 小车
+        isoBox(cx - 22, trolleyY - 18, 222, 44, 36, 16, "#334155", "#1E293B", "#0F172A", false);
+        // 吊钩钢丝与吊运工件
+        const hookZ = 124 + Math.cos(tPhase * 2) * 18;
+        const topHook = iso(cx, trolleyY, 220);
+        const botHook = iso(cx, trolleyY, hookZ + 22);
+        ctx.strokeStyle = "#1E293B"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(topHook[0], topHook[1]); ctx.lineTo(botHook[0], botHook[1]); ctx.stroke();
+        isoBox(cx - 16, trolleyY - 12, hookZ, 32, 24, 20, "#FCD34D", "#F59E0B", "#B45309", false);
+      }
+
+      function drawHudCharts(tPhase) {
+        // 良率环形图
+        const pct = 0.986 + Math.sin(tPhase) * 0.004;
+        regs.LW120 = (pct * 100).toFixed(1);
+        regs.LW122 = (24.6 + Math.sin(tPhase * 2) * 1.2).toFixed(1);
+        document.getElementById("yield-text").textContent = `${regs.LW120}%`;
+        document.getElementById("kpi-ppm").textContent = regs.LW122;
+        document.getElementById("kpi-crane").textContent = `LW100=${regs.LW100}%`;
+        document.getElementById("dot-3").className = Math.sin(tPhase * 2) > -0.25 ? "dot" : "dot warn";
+
+        donutCtx.clearRect(0, 0, 74, 74);
+        donutCtx.beginPath(); donutCtx.arc(37, 37, 29, 0, Math.PI * 2);
+        donutCtx.strokeStyle = "#E2E8F0"; donutCtx.lineWidth = 8; donutCtx.stroke();
+        donutCtx.beginPath(); donutCtx.arc(37, 37, 29, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+        donutCtx.strokeStyle = "#10B981"; donutCtx.lineWidth = 8; donutCtx.lineCap = "round"; donutCtx.stroke();
+
+        // 节拍曲线
+        sparkCtx.clearRect(0, 0, 218, 64);
+        sparkCtx.beginPath();
+        const shifted = sparkPts.map((v, i) => 24.4 + Math.sin(i * 0.45 + tPhase * 2) * 1.4);
+        shifted.forEach((v, i) => {
+          const x = (i / (shifted.length - 1)) * 214 + 2;
+          const y = 54 - ((v - 22) / 5) * 44;
+          i === 0 ? sparkCtx.moveTo(x, y) : sparkCtx.lineTo(x, y);
+        });
+        sparkCtx.strokeStyle = "#2E86DE"; sparkCtx.lineWidth = 2.2; sparkCtx.stroke();
+        sparkCtx.lineTo(216, 62); sparkCtx.lineTo(2, 62); sparkCtx.closePath();
+        sparkCtx.fillStyle = "rgba(46, 134, 222, 0.14)"; sparkCtx.fill();
+      }
+
+      function renderFrame() {
+        cam.cx += (targetCam.cx - cam.cx) * 0.14;
+        cam.cy += (targetCam.cy - cam.cy) * 0.14;
+        cam.scale += (targetCam.scale - cam.scale) * 0.14;
+
+        const W = window.innerWidth, H = window.innerHeight;
+        ctx.clearRect(0, 0, W, H);
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, "#E9EEF4");
+        bg.addColorStop(1, "#D2DCE7");
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+        const tNorm = ((phase / (Math.PI * 2)) % 1 + 1) % 1;
+        drawFloorGrid();
+        drawConveyorAndItems(tNorm);
+        drawMainStations(phase);
+        drawOverheadCrane(phase);
+        drawHudCharts(phase);
+      }
+
+      function tick() {
+        if (!manualStepMode) {
+          phase = (phase + 0.032) % (Math.PI * 2);
+          renderFrame();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // 工段切换
+      document.querySelectorAll(".zone-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".zone-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeZone = btn.dataset.zone;
+          targetCam = { ...ZONES[activeZone] };
+          if (manualStepMode) { cam = { ...targetCam }; renderFrame(); }
+        });
+      });
+
+      // 供无头 Edge 确定性无缝循环录帧
+      window.__TWIN_25D__ = {
+        setZone: (z) => {
+          const btn = document.querySelector(`.zone-btn[data-zone="${z}"]`);
+          if (btn) btn.click();
+        },
+        stepFrame: (idx, total) => {
+          manualStepMode = true;
+          phase = (idx / total) * Math.PI * 2;
+          cam = { ...targetCam };
+          renderFrame();
+        },
+        getRegs: () => ({ ...regs, activeZone }),
+      };
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

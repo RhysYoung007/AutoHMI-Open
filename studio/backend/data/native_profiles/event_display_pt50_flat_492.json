@@ -1,0 +1,29 @@
+{
+  "schema": "studio.native_profile.v2",
+  "kind": "event_display",
+  "format": 492,
+  "source_master": "demo/3C行业全自动组装机-UI模板/3C行业全自动组装机-UI模板/3C行业全自动组装机.cmtp",
+  "leading_class_tag": "0x8001",
+  "start_offset": 2858980,
+  "end_offset": 2859766,
+  "bytes": 786,
+  "sha256": "8e31bc7f5032ad9330cc5c47f938037bc526d5d4d73920e866952f7eb7de3d4f",
+  "part_type": 50,
+  "base_off": 341,
+  "rect_offset": 372,
+  "default_rect": [
+    363,
+    131,
+    988,
+    494
+  ],
+  "tail_bytes": 1,
+  "state_label_count": 11,
+  "nested_mfc_classes": [],
+  "implicit_mfc_refs": [],
+  "needs_class_remap": false,
+  "binding_hints": {
+    "category_range": "uncalibrated",
+    "required_diff_samples": "需 2 份单参数差异 .cmtp 确认绑定字段偏移"
+  }
+}

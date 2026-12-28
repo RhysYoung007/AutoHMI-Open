@@ -1,0 +1,34 @@
+{
+  "schema": "studio.native_profile.v2",
+  "kind": "option_list",
+  "format": 492,
+  "source_master": "demo/anli/HmiTest.cmtp",
+  "leading_class_tag": "0x8001",
+  "start_offset": 7499882,
+  "end_offset": 7505141,
+  "bytes": 5259,
+  "sha256": "c00e2533ff862aa2cfc293771f76e3d85a3609cbb2e8d5be5aa4f8f3e2d0b62a",
+  "part_type": 64,
+  "base_off": 398,
+  "rect_offset": 429,
+  "default_rect": [
+    549,
+    743,
+    1017,
+    800
+  ],
+  "tail_bytes": 1,
+  "state_label_count": 4,
+  "nested_mfc_classes": [],
+  "implicit_mfc_refs": [
+    "0x8019 @320",
+    "0x8019 @327",
+    "0x8019 @334",
+    "0x8019 @341"
+  ],
+  "needs_class_remap": true,
+  "binding_hints": {
+    "category_range": "uncalibrated",
+    "required_diff_samples": "需 2 份单参数差异 .cmtp 确认绑定字段偏移"
+  }
+}

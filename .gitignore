@@ -1,0 +1,41 @@
+# Python & venv
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+studio/.venv/
+.pytest_cache/
+
+# Build, cache & local runtime outputs
+.cache/
+dist/
+build/
+*.spec
+*.log
+*.sqlite
+*.db
+
+# Secrets & certificates
+.env
+.env.*
+credentials.json
+tokens.json
+*.pem
+*.key
+
+# Proprietary / user project binaries (never commit)
+*.cmtp
+*.emtp
+*.cxob
+*.exob
+*.flb
+*.flbx
+*.ap16
+*.ap17
+*.ap18
+*.ap19
+*.ap20
+*.ap21
+*.smc2
+*.L5X

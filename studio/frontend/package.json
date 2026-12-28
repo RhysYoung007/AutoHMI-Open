@@ -1,0 +1,10 @@
+{
+  "name": "weinview-studio-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "WeinviewStudio Stage 2.1 (P1) Konva.js + ECharts 离线工作台（零 CDN，无缝套 Tauri 2）",
+  "dependencies": {
+    "echarts": "^5.6.0",
+    "konva": "^9.3.18"
+  }
+}
