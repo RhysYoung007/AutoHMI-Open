@@ -26,6 +26,7 @@ from studio.backend.weintek_codec.archive_reader import read_weintek_archive
 from studio.backend.weintek_codec.driver_reg_table import (
     DRIVER_SPECS,
     format_address_str,
+    resolve_any_driver_area,
 )
 from studio.backend.whmi_fidelity import (
     create_fidelity_session_from_file,
@@ -194,6 +195,51 @@ TOOLS: list[dict[str, Any]] = [
             "required": ["plc_path", "out_path"],
         },
     },
+    {
+        "name": "build_plc_project",
+        "description": "一键生成多品牌以太网/串口 PLC 工程（34 款精标+94 款收割驱动、11 类控件、安全等级 A..L、位互锁、W0 全局控制、W1 资料传输、跨 PLC 宏与 UAC）",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "out_path": {"type": "string"},
+                "spec": {"type": "object", "description": "含 ports/widgets/alarms/datalogs/tags/plc_controls/data_transfers/macros/uac_users"},
+                "template_path": {"type": "string"},
+                "verify_readback": {"type": "boolean", "default": True},
+            },
+            "required": ["out_path", "spec"],
+        },
+    },
+    {
+        "name": "build_subsystems_project",
+        "description": "从零二进制写入配方数据库(支持多表 pt=67 绑定)、6 种字报警、资料取样与操作日志(支持存储介质)并执行机型能力门控",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "out_path": {"type": "string"},
+                "model": {"type": "string", "default": "158"},
+                "recipes": {"type": "array", "items": {"type": "object"}},
+                "alarms": {"type": "array", "items": {"type": "object"}},
+                "datalogs": {"type": "array", "items": {"type": "object"}},
+                "operation_log": {"type": "object"},
+                "recipe_table_index": {"type": "integer", "default": 0},
+                "theme_id": {"type": "string", "default": "weintek_blue"},
+            },
+            "required": ["out_path"],
+        },
+    },
+    {
+        "name": "validate_macro_plc",
+        "description": "静态校验 EBPro 宏源码中全部 GetData/SetData 跨 PLC 设备名、寄存器区域与只读区写拦截",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "macro_source": {"type": "string"},
+                "ports": {"type": "array", "items": {"type": "object"}},
+                "macro_name": {"type": "string", "default": ""},
+            },
+            "required": ["macro_source"],
+        },
+    },
 ]
 
 
@@ -264,19 +310,18 @@ def _handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
     if name == "validate_address":
         drv = str(args["driver"])
         addr = str(args["address"])
-        area, pure, err = format_address_str(drv, addr, for_write=bool(args.get("for_write", False)))
-        if err or area is None:
+        info, pure, err = resolve_any_driver_area(drv, addr, for_write=bool(args.get("for_write", False)))
+        if err or info is None:
             return {"ok": False, "driver": drv, "address": addr, "error": err or "INVALID"}
         return {
             "ok": True,
             "driver": drv,
             "address": addr,
-            "area": area.name,
-            "reg_code": area.code,
-            "reg_code_hex": f"0x{area.code:02X}",
-            "is_bit": area.is_bit,
-            "radix": area.radix,
-            "readonly": area.readonly,
+            "area": info["area"],
+            "reg_code": info["reg_code"],
+            "reg_code_hex": f"0x{info['reg_code']:02X}",
+            "is_bit": info["is_bit"],
+            "readonly": info["readonly"],
             "ebpro_address_str": pure,
         }
 
@@ -351,6 +396,39 @@ def _handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
             requested_features=args.get("features"),
             seed_cmtp=args.get("seed_cmtp"),
             max_pages=int(args.get("max_pages") or 6),
+        )
+
+    if name == "build_plc_project":
+        from studio.backend.weintek_codec.plc_driver_builder import build_plc_project_from_template
+
+        return build_plc_project_from_template(
+            str(args["out_path"]),
+            dict(args.get("spec") or {}),
+            template_path=args.get("template_path"),
+            verify_readback=bool(args.get("verify_readback", True)),
+        )
+
+    if name == "build_subsystems_project":
+        from studio.backend.phase3b_subsystems_builder import build_phase3b_subsystems_project
+
+        return build_phase3b_subsystems_project(
+            str(args["out_path"]),
+            model_id_or_name=args.get("model") or 158,
+            recipes=args.get("recipes"),
+            alarms=args.get("alarms"),
+            datalogs=args.get("datalogs"),
+            operation_log=args.get("operation_log"),
+            recipe_table_index=int(args.get("recipe_table_index") or 0),
+            theme_id=str(args.get("theme_id") or "weintek_blue"),
+        )
+
+    if name == "validate_macro_plc":
+        from studio.backend.weintek_codec.ebpro_advanced_codec import validate_macro_plc_bindings
+
+        return validate_macro_plc_bindings(
+            str(args.get("macro_source") or ""),
+            list(args.get("ports") or []),
+            macro_name=str(args.get("macro_name") or ""),
         )
 
     raise ValueError(f"UNKNOWN_TOOL:{name}")

@@ -47,9 +47,9 @@ def test_p34_parse_datalogs_empty_stream() -> None:
 
 
 def test_p34_calibration_meta_honest_uncalibrated() -> None:
-    assert DATALOG_CALIBRATION_META["pt41_trend_display"]["y_axis_min"] == "uncalibrated"
-    assert DATALOG_CALIBRATION_META["pt41_trend_display"]["y_axis_max"] == "uncalibrated"
-    assert DATALOG_CALIBRATION_META["pt41_trend_display"]["channel_colors"] == "uncalibrated"
+    assert DATALOG_CALIBRATION_META["pt41_trend_display"]["y_axis_min"] == "calibrated_verified_497"
+    assert DATALOG_CALIBRATION_META["pt41_trend_display"]["y_axis_max"] == "calibrated_verified_497"
+    assert DATALOG_CALIBRATION_META["pt41_trend_display"]["channel_colors"] == "calibrated_verified_497"
     assert DATALOG_CALIBRATION_META["pt57_history_data_display"]["column_widths"] == "uncalibrated"
 
 

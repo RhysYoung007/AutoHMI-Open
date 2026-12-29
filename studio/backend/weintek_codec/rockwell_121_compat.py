@@ -9,6 +9,8 @@ from __future__ import annotations
 from contextlib import contextmanager
 from types import MethodType
 
+from .siemens_535_compat import capture_st_ab_reloc_meta, relocate_st_ab_blob
+
 ROCKWELL_121_DRIVER_ID = 121
 ROCKWELL_121_DEV_NAME = "Rockwell EtherNet/IP (CompactLogix) - Free Tag Names"
 _UTC_SIG = "(UTC".encode("utf-16le")
@@ -38,8 +40,10 @@ def rockwell_121_compat():
             sym_end = utc_idx - 7
             # 0x04 00 (count) 位于 sym_start 本身，无需再回退 2B
             raw_start = sym_start
-            obj._compat_rockwell_121_blob = bytes(buf[raw_start:sym_end])
+            blob = bytes(buf[raw_start:sym_end])
+            obj._compat_rockwell_121_blob = blob
             obj._compat_rockwell_121_tail = bytes(buf[sym_end : utc_idx - 5])
+            obj._compat_rockwell_121_orig_tag, obj._compat_rockwell_121_tag_offsets = capture_st_ab_reloc_meta(ar, blob)
             obj.data_blocks = []
             ar.pos = utc_idx - 5
             obj.serialize_to = MethodType(_write_port, obj)
@@ -57,7 +61,13 @@ def rockwell_121_compat():
         if bytes(ar._buf[-2:]) != b"\x00\x00":
             raise CArchiveError("Unexpected Rockwell 121 port serializer tail")
         del ar._buf[-2:]
-        ar.write_bytes(blob)
+        out_blob = relocate_st_ab_blob(
+            ar,
+            blob,
+            getattr(obj, "_compat_rockwell_121_orig_tag", None),
+            getattr(obj, "_compat_rockwell_121_tag_offsets", None),
+        )
+        ar.write_bytes(out_blob)
         ar.write_bytes(getattr(obj, "_compat_rockwell_121_tail", b"\x00\x00"))
 
     CPortObject.deserialize_from = _read_port

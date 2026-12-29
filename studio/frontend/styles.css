@@ -2078,3 +2078,181 @@ html, body {
   color: #1E293B;
   font-size: 10px;
 }
+
+/* P1 (V3-R4): 一键新建向导工作台样式（清透工业白蓝风） */
+.wiz-card {
+  width: min(980px, 94vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+.wiz-stepper {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  background: #F8FAFC;
+  padding: 0 14px;
+  gap: 6px;
+}
+.wiz-step {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 10px 14px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-sub);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.wiz-step.active {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+.wiz-step-num {
+  width: 19px;
+  height: 19px;
+  border-radius: 999px;
+  background: #E2E8F0;
+  color: var(--text-sub);
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.wiz-step.active .wiz-step-num {
+  background: var(--blue);
+  color: #FFFFFF;
+}
+.wiz-body {
+  padding: 14px 16px;
+  overflow-y: auto;
+  flex: 1;
+}
+.wiz-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.wiz-caps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  font-size: 11.5px;
+}
+.wiz-cap-chip {
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: #F8FAFC;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.wiz-cap-chip.ok {
+  background: var(--green-bg);
+  border-color: #A7F3D0;
+  color: #065F46;
+}
+.wiz-cap-chip.no {
+  background: #F1F5F9;
+  color: var(--text-muted);
+}
+.wiz-skin-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.wiz-skin-btn {
+  appearance: none;
+  border: 1px solid var(--line-strong);
+  background: #FFFFFF;
+  border-radius: 6px;
+  padding: 8px;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: inherit;
+  font-size: 11.5px;
+}
+.wiz-skin-btn small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 10.5px;
+}
+.wiz-skin-btn.active {
+  border-color: var(--blue);
+  background: var(--bg-active);
+  box-shadow: 0 0 0 1px var(--blue) inset;
+}
+.wiz-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  flex-shrink: 0;
+}
+.wiz-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 170px;
+  overflow-y: auto;
+}
+.wiz-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #F8FAFC;
+  font-size: 11.5px;
+}
+.wiz-msg {
+  font-size: 11.5px;
+  line-height: 1.45;
+  padding: 5px 8px;
+  border-radius: 5px;
+}
+.wiz-msg.err {
+  background: var(--red-bg);
+  color: var(--red);
+  border: 1px solid #FECACA;
+}
+.wiz-msg.ok {
+  background: var(--green-bg);
+  color: #065F46;
+  border: 1px solid #A7F3D0;
+}
+.wiz-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+.wiz-table th, .wiz-table td {
+  padding: 5px 7px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.wiz-table th {
+  background: #F8FAFC;
+  position: sticky;
+  top: 0;
+}
+.wiz-sub-card.gated {
+  opacity: 0.62;
+  background: #F8FAFC;
+}
+.wiz-gate-note {
+  font-size: 11px;
+  color: var(--red);
+  margin-top: 6px;
+}

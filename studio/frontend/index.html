@@ -22,6 +22,7 @@
       <div class="wb-actions">
         <input id="file-upload-input" type="file" accept=".cmtp,.emtp" hidden />
         <button id="btn-topbar-import" class="wb-btn wb-btn-primary" type="button" title="上传并解析本地 .cmtp / .emtp 工程">打开工程</button>
+        <button id="btn-open-wizard" class="wb-btn wb-btn-accent" type="button" title="4 步零代码新建工程：机型能力门控 + 多 PLC 驱动/符号点表 + 高级子系统 + 一键生成并加载">一键新建向导</button>
         <button id="btn-export-whmi2" class="wb-btn" type="button" title="按 whmi/2 原位回写并导出保真 .cmtp">导出保真 .cmtp</button>
         <button id="btn-open-commissioning" class="wb-btn" type="button" title="零硬件联调台：Virtual PLC + 宏沙盒 + 竞态雷达一键出厂点检">零硬件联调台</button>
         <button id="btn-open-kb" class="wb-btn wb-btn-accent" type="button" title="知识伴随、统一体检与 PLC↔HMI 交叉核验">知识 &amp; 体检</button>
@@ -399,6 +400,222 @@ end macro_command</textarea>
       </div>
     </div>
   </aside>
+
+  <!-- P1 (V3-R4): 桌面端一键新建向导 4 步零代码工作台 -->
+  <div id="wizard-modal" class="wb-modal" hidden aria-label="一键新建工程向导">
+    <div class="wb-modal-backdrop" id="wizard-backdrop"></div>
+    <div class="wb-modal-card wiz-card" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
+      <div class="wb-modal-head">
+        <div>
+          <span id="wiz-title" style="font-weight:700;font-size:14px">一键新建工程向导</span>
+          <span id="wiz-subtitle" class="insp-muted" style="margin-left:8px;font-size:11.5px">全流程调用真实后端 API · 自动能力门控</span>
+        </div>
+        <button id="btn-close-wizard" class="wb-btn wb-btn-icon" type="button" aria-label="关闭向导"><svg class="wb-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+
+      <div class="wiz-stepper" id="wiz-stepper" role="tablist">
+        <button type="button" class="wiz-step active" data-step="1"><span class="wiz-step-num">1</span>机型与皮肤</button>
+        <button type="button" class="wiz-step" data-step="2"><span class="wiz-step-num">2</span>PLC 驱动与点表</button>
+        <button type="button" class="wiz-step" data-step="3"><span class="wiz-step-num">3</span>高级子系统</button>
+        <button type="button" class="wiz-step" data-step="4"><span class="wiz-step-num">4</span>生成与体检</button>
+      </div>
+
+      <div class="wiz-body">
+        <!-- Step 1: 机型与皮肤 -->
+        <section class="wiz-pane active" data-step="1">
+          <div class="wiz-grid-2">
+            <div class="insp-card">
+              <div class="insp-title">选择目标机型（来自 EBPro 6.10.02.497 · <span id="wiz-model-count">0</span> 款）</div>
+              <div style="display:flex;gap:6px;margin-top:8px">
+                <input id="wiz-model-search" class="wb-input" style="flex:1" type="search" placeholder="搜索机型 / 系列 / model_id，如 cMT3169X / 158 / iP" />
+              </div>
+              <div style="margin-top:8px">
+                <select id="wiz-model-select" class="wb-select" size="8" style="width:100%;height:190px"></select>
+              </div>
+              <div class="insp-muted" style="font-size:11px;margin-top:6px">默认选中 <strong>cMT3169X</strong> (model_id=158, 1920×1080, .cmtp)</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div class="insp-card">
+                <div class="insp-title">机型能力画像</div>
+                <div id="wiz-model-caps" class="wiz-caps-grid" style="margin-top:8px">正在加载机型目录…</div>
+              </div>
+              <div class="insp-card">
+                <div class="insp-title">界面皮肤</div>
+                <div class="wiz-skin-row" id="wiz-skin-group" style="margin-top:8px">
+                  <button type="button" class="wiz-skin-btn active" data-skin="weintek_blue"><span class="wiz-swatch" style="background:linear-gradient(135deg,#1668DC,#0EA5E9)"></span><span>weintek_blue<small>清透工业蓝</small></span></button>
+                  <button type="button" class="wiz-skin-btn" data-skin="dark_industrial"><span class="wiz-swatch" style="background:linear-gradient(135deg,#0F172A,#334155)"></span><span>dark_industrial<small>深空暗黑风</small></span></button>
+                  <button type="button" class="wiz-skin-btn" data-skin="light_minimal"><span class="wiz-swatch" style="background:linear-gradient(135deg,#E2E8F0,#FFFFFF)"></span><span>light_minimal<small>极简浅灰白</small></span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 2: PLC 驱动与点表 -->
+        <section class="wiz-pane" data-step="2" hidden>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+            <div class="seg-bar" id="wiz-plc-mode-bar">
+              <button type="button" class="seg-btn active" data-mode="symbolic">点表语义直出（推荐）</button>
+              <button type="button" class="seg-btn" data-mode="address">绝对地址 / 串口模式</button>
+            </div>
+            <span id="wiz-driver-summary" class="wb-badge wb-badge-muted">加载驱动目录中…</span>
+          </div>
+
+          <!-- 模式 A: 绝对地址 / 串口 -->
+          <div id="wiz-plc-address-pane" hidden>
+            <div class="insp-card" style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <span class="insp-title">PLC 端口列表（以太网 / 串口 COM1..3）</span>
+                <button type="button" id="wiz-btn-add-port" class="wb-btn">+ 添加 PLC</button>
+              </div>
+              <div id="wiz-ports-list" class="wiz-list"></div>
+            </div>
+
+            <div class="wiz-grid-2">
+              <div class="insp-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                  <span class="insp-title">画面控件 / 报警 / 全局控制</span>
+                  <button type="button" id="wiz-btn-add-ctrl" class="wb-btn">+ 添加控件</button>
+                </div>
+                <div id="wiz-ctrls-list" class="wiz-list"></div>
+              </div>
+              <div class="insp-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                  <span class="insp-title">跨 PLC 宏静态校验</span>
+                  <button type="button" id="wiz-btn-validate-macro" class="wb-btn">校验宏</button>
+                </div>
+                <textarea id="wiz-macro-src" class="wb-input insp-mono" rows="5" style="width:100%;font-size:11px">macro_command main()
+short v0
+GetData(v0, "PLC1", 4x, 1, 1)
+SetData(v0, "Local HMI", LW, 100, 1)
+end macro_command</textarea>
+                <div id="wiz-macro-msg" class="wiz-msg" style="margin-top:6px"></div>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
+              <button type="button" id="wiz-btn-validate-spec" class="wb-btn wb-btn-primary">校验 PLC 配置 (/api/plc/builder/validate)</button>
+              <div id="wiz-validate-msg" class="wiz-msg" style="flex:1"></div>
+            </div>
+          </div>
+
+          <!-- 模式 B: 点表语义直出（默认推荐） -->
+          <div id="wiz-plc-symbolic-pane">
+            <div class="insp-card">
+              <div class="insp-title">导入 PLC 点表并自动语义装配（CODESYS .xml / TIA .ap* / Sysmac .smc2 / Rockwell .L5X / .csv）</div>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+                <input id="wiz-tag-file" type="file" accept=".xml,.ap15,.ap16,.ap17,.ap18,.ap19,.ap20,.ap21,.smc2,.L5X,.l5x,.csv" />
+                <input id="wiz-tag-path" class="wb-input insp-mono" style="flex:1;min-width:220px" type="text" placeholder="或输入本机点表绝对路径…" />
+                <button type="button" id="wiz-btn-parse-tags" class="wb-btn wb-btn-primary">解析并语义装配</button>
+              </div>
+              <div id="wiz-tag-summary" class="insp-muted" style="margin-top:8px;font-size:12px">上传点表后自动运行主动式工控副驾驶，识别大阵列并推荐原生 JS 0x68 矩阵或低端机降级方案。</div>
+            </div>
+            <div id="wiz-copilot-box" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"></div>
+            <div class="insp-card" style="margin-top:8px;max-height:200px;overflow:auto">
+              <table class="wiz-table" id="wiz-tag-table">
+                <thead>
+                  <tr><th style="width:34px"><input type="checkbox" id="wiz-tag-check-all" checked /></th><th>符号路径</th><th>类型</th><th>语义分组</th><th>维度</th><th>注释</th></tr>
+                </thead>
+                <tbody id="wiz-tag-tbody"><tr><td colspan="6" class="insp-muted">暂无数据</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 3: 高级子系统 -->
+        <section class="wiz-pane" data-step="3" hidden>
+          <div class="wiz-grid-2">
+            <label class="insp-card wiz-sub-card" id="wiz-sub-recipe-card">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <span class="insp-title">配方库 (Recipe)</span>
+                <input type="checkbox" id="wiz-sub-recipe" checked />
+              </div>
+              <div class="insp-muted" style="font-size:11.5px;margin-top:6px">写入原生配方表结构与示例配方字段。</div>
+              <div class="wiz-gate-note" id="wiz-gate-recipe"></div>
+            </label>
+
+            <label class="insp-card wiz-sub-card" id="wiz-sub-alarm-card">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <span class="insp-title">报警列表 (Alarm / Event)</span>
+                <input type="checkbox" id="wiz-sub-alarm" checked />
+              </div>
+              <div class="insp-muted" style="font-size:11.5px;margin-top:6px">支持位报警与多类型字报警事件记录。</div>
+              <div class="wiz-gate-note" id="wiz-gate-alarm"></div>
+            </label>
+
+            <label class="insp-card wiz-sub-card" id="wiz-sub-datalog-card">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <span class="insp-title">资料取样 (DataLog)</span>
+                <input type="checkbox" id="wiz-sub-datalog" checked />
+              </div>
+              <div class="insp-muted" style="font-size:11.5px;margin-top:6px">周期采样曲线与历史 CSV 数据存储。</div>
+              <div class="wiz-gate-note" id="wiz-gate-datalog"></div>
+            </label>
+
+            <div class="insp-card wiz-sub-card" id="wiz-sub-oplog-card">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <span class="insp-title">操作日志 (OperationLog)</span>
+                <input type="checkbox" id="wiz-sub-oplog" checked />
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+                <span class="insp-muted" style="font-size:11.5px">存储介质</span>
+                <select id="wiz-oplog-medium" class="wb-select-mini">
+                  <option value="hmi_memory">hmi_memory (HMI 内存)</option>
+                  <option value="usb1">usb1 (U 盘 1)</option>
+                  <option value="usb2">usb2 (U 盘 2)</option>
+                  <option value="sd_card">sd_card (SD 卡)</option>
+                </select>
+              </div>
+              <div class="wiz-gate-note" id="wiz-gate-oplog"></div>
+            </div>
+          </div>
+          <div class="insp-card" style="margin-top:10px">
+            <div class="insp-title">全局安全与输出选项</div>
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px">
+              <label>安全等级互锁
+                <select id="wiz-sec-class" class="wb-select-mini" style="margin-left:4px"></select>
+              </label>
+              <label>构建引擎
+                <select id="wiz-build-engine" class="wb-select-mini" style="margin-left:4px">
+                  <option value="plc">多 PLC 驱动工程 (/api/plc/builder/build)</option>
+                  <option value="subsystems">高级子系统工程 (/api/plc/builder/build-subsystems)</option>
+                </select>
+              </label>
+              <label style="flex:1;min-width:220px">输出文件名（留空使用默认目录）
+                <input id="wiz-out-path" class="wb-input insp-mono" style="width:100%;margin-top:2px" placeholder="如：D:\...\my_project.cmtp（可留空）" />
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 4: 生成并打开 -->
+        <section class="wiz-pane" data-step="4" hidden>
+          <div class="insp-card">
+            <div class="insp-title">工程构建摘要</div>
+            <div id="wiz-summary-box" class="insp-mono" style="font-size:12px;line-height:1.7;margin-top:8px"></div>
+            <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">
+              <button type="button" id="wiz-btn-build" class="wb-btn wb-btn-primary">生成 .cmtp / .emtp 并打开</button>
+              <button type="button" id="wiz-btn-preview-capture" class="wb-btn wb-btn-accent" disabled>编译并回传 EBPro/cMTViewer 真机预览图</button>
+              <span id="wiz-build-status" class="insp-muted" style="font-size:12px"></span>
+            </div>
+          </div>
+          <div id="wiz-result-card" class="insp-card" style="margin-top:10px" hidden>
+            <div class="insp-title">构建回执、Doctor 体检与真机预览</div>
+            <div id="wiz-result-box" style="margin-top:8px;font-size:12px;line-height:1.7"></div>
+            <div id="wiz-preview-gallery" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="wb-modal-foot" style="justify-content:space-between">
+        <span id="wiz-foot-hint" class="insp-muted" style="font-size:11.5px">第 1 / 4 步</span>
+        <div style="display:flex;gap:8px">
+          <button type="button" id="wiz-btn-prev" class="wb-btn" disabled>上一步</button>
+          <button type="button" id="wiz-btn-next" class="wb-btn wb-btn-primary">下一步</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- 轻量 Toast 提示 -->
   <div id="wb-toast" class="wb-toast" hidden></div>

@@ -9,6 +9,8 @@ from __future__ import annotations
 from contextlib import contextmanager
 from types import MethodType
 
+from .siemens_535_compat import capture_st_ab_reloc_meta, relocate_st_ab_blob
+
 OMRON_445_DRIVER_ID = 445
 OMRON_445_DEV_NAME = "OMRON EtherNet/IP (NJ/NX Series)"
 _UTC_SIG = "(UTC".encode("utf-16le")
@@ -38,8 +40,10 @@ def omron_445_compat():
             sym_end = utc_idx - 7
             # 往前包含 2B count 字节（位于 sym_start - 2）以便完整回写
             raw_start = sym_start - 2
-            obj._compat_omron_445_blob = bytes(buf[raw_start:sym_end])
+            blob = bytes(buf[raw_start:sym_end])
+            obj._compat_omron_445_blob = blob
             obj._compat_omron_445_tail = bytes(buf[sym_end : utc_idx - 5])
+            obj._compat_omron_445_orig_tag, obj._compat_omron_445_tag_offsets = capture_st_ab_reloc_meta(ar, blob)
             obj.data_blocks = []
             ar.pos = utc_idx - 5
             obj.serialize_to = MethodType(_write_port, obj)
@@ -54,11 +58,17 @@ def omron_445_compat():
             orig_write(obj, ar)
         finally:
             obj.data_blocks = blocks
-        # 去掉 orig_write 写入的空 CObList u16(0)，替换为原字节 445 符号表 blob + 原 2B tail
+        # 去掉 orig_write 写入的空 CObList u16(0)，替换为 PID 安全重定位后的 445 符号表 blob + 原 2B tail
         if bytes(ar._buf[-2:]) != b"\x00\x00":
             raise CArchiveError("Unexpected OMRON 445 port serializer tail")
         del ar._buf[-2:]
-        ar.write_bytes(blob)
+        out_blob = relocate_st_ab_blob(
+            ar,
+            blob,
+            getattr(obj, "_compat_omron_445_orig_tag", None),
+            getattr(obj, "_compat_omron_445_tag_offsets", None),
+        )
+        ar.write_bytes(out_blob)
         ar.write_bytes(getattr(obj, "_compat_omron_445_tail", b"\x00\x00"))
 
     CPortObject.deserialize_from = _read_port

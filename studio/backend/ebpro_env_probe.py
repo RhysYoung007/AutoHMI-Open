@@ -109,23 +109,89 @@ def index_project_templates(project_dir: Path) -> dict[str, Any]:
     }
 
 
+def _read_uninstall_installs() -> list[dict[str, str]]:
+    """读取 Windows Uninstall 注册表中 EasyBuilder Pro / EBpro 的 InstallLocation（兼容绿色/自定义安装目录）。"""
+    if sys.platform != "win32":
+        return []
+    try:
+        import winreg
+    except ImportError:
+        return []
+
+    found: list[dict[str, str]] = []
+    seen_paths: set[str] = set()
+    for hive, hive_name in ((winreg.HKEY_LOCAL_MACHINE, "HKLM"), (winreg.HKEY_CURRENT_USER, "HKCU")):
+        for subkey in (
+            r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
+            r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall",
+        ):
+            try:
+                with winreg.OpenKey(hive, subkey) as key:
+                    for i in range(winreg.QueryInfoKey(key)[0]):
+                        try:
+                            cname = winreg.EnumKey(key, i)
+                            with winreg.OpenKey(key, cname) as item:
+                                dn = ""
+                                loc = ""
+                                try:
+                                    dn = str(winreg.QueryValueEx(item, "DisplayName")[0] or "")
+                                except OSError:
+                                    pass
+                                try:
+                                    loc = str(winreg.QueryValueEx(item, "InstallLocation")[0] or "").strip()
+                                except OSError:
+                                    pass
+                                if loc and any(k in dn.lower() for k in ("easybuilder", "ebpro")):
+                                    p = Path(loc)
+                                    if p.is_dir() and str(p.resolve()).lower() not in seen_paths:
+                                        seen_paths.add(str(p.resolve()).lower())
+                                        found.append({"source": f"{hive_name}_Uninstall", "version_key": dn or p.name, "install_dir": str(p.resolve())})
+                                        # 同步探测同级其他 EBpro 版本目录
+                                        parent = p.parent
+                                        if parent.is_dir():
+                                            for sib in sorted(parent.iterdir()):
+                                                if sib.is_dir() and "ebpro" in sib.name.lower() and (sib / "EasyBuilder Pro.exe").is_file():
+                                                    sp = str(sib.resolve()).lower()
+                                                    if sp not in seen_paths:
+                                                        seen_paths.add(sp)
+                                                        found.append({"source": f"{hive_name}_Sibling", "version_key": sib.name, "install_dir": str(sib.resolve())})
+                        except OSError:
+                            continue
+            except OSError:
+                continue
+    return found
+
+
 def probe_ebpro_environment(*, extra_roots: list[Path] | None = None) -> dict[str, Any]:
-    """只读探测本机 EasyBuilder Pro 安装信息与原厂空白模板索引（零复制、无注册表优雅回退）。"""
-    installs = _read_registry_installs()
+    """只读探测本机 EasyBuilder Pro 安装信息与原厂空白模板索引（零复制、零硬编码、无注册表优雅回退）。"""
+    import os
+
+    installs = _read_registry_installs() + _read_uninstall_installs()
     seen = {Path(x["install_dir"]).resolve() for x in installs if Path(x["install_dir"]).is_dir()}
 
-    # 补充扫描调用方或本机常见路径（保持纯只读）
     candidates = list(extra_roots or [])
+    env_dir = os.environ.get("WEINVIEW_EBPRO_DIR", "").strip()
+    if env_dir:
+        candidates.insert(0, Path(env_dir))
     if sys.platform == "win32":
         for d in (
-            Path(os.environ.get("WEINVIEW_EBPRO_DIR", "").strip() or r"C:\EBpro"),
+            Path(r"C:\EBpro"),
+            Path(r"C:\Program Files\EBpro"),
             Path(r"C:\Program Files (x86)\EBpro"),
         ):
             candidates.append(d)
+        for drive in (Path("C:\\"), Path("D:\\")):
+            if drive.is_dir():
+                try:
+                    for sub in drive.iterdir():
+                        if sub.is_dir() and "ebpro" in sub.name.lower() and (sub / "EasyBuilder Pro.exe").is_file():
+                            candidates.append(sub)
+                except OSError:
+                    pass
     for c in candidates:
         if c.is_dir() and c.resolve() not in seen:
             seen.add(c.resolve())
-            installs.append({"source": "fallback_dir", "version_key": c.name, "install_dir": str(c)})
+            installs.append({"source": "env_or_standard", "version_key": c.name, "install_dir": str(c.resolve())})
 
     primary = installs[0] if installs else None
     idx_info = (

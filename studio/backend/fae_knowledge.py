@@ -39,7 +39,8 @@ DEFAULT_MANUAL_PATH = Path(
     os.environ.get("WEINVIEW_MANUAL_PATH", "").strip()
     or str(ROOT / ".local_docs" / "manual.md")
 )
-DEFAULT_OFFICIAL_DEMO_DIR = Path(os.environ.get("WEINVIEW_OFFICIAL_DEMO_DIR", "").strip() or str(ROOT / ".local_docs" / "official_demos"))
+_OFFICIAL_DEMO_ENV = os.environ.get("WEINVIEW_OFFICIAL_DEMO_DIR", "").strip()
+DEFAULT_OFFICIAL_DEMO_DIR: Path | None = Path(_OFFICIAL_DEMO_ENV) if _OFFICIAL_DEMO_ENV else None
 DEFAULT_DEMO_CACHE = ROOT / ".cache" / "demo_mining" / "demo_code_corpus.json"
 DEFAULT_HELP_DIR = ROOT / "doc" / "01_官方手册" / "ebpro_help"
 DEFAULT_MODELS_JSON = ROOT / "studio" / "backend" / "data" / "hmi_models_497.json"

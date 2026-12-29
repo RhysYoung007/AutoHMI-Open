@@ -631,18 +631,18 @@ def main() -> None:
     from emtp_toolkit.objects import CDrawObject, CPartObject, PartAddressSlot, rgb
     from emtp_toolkit.subsystems import CDataLog, CEventLog
     from studio.backend.weintek_codec.emtp_phase3b_writer import (
+        _apply_cjk_zero_warning_fonts,
         _build_event_display_cmt,
         _build_history_display_cmt,
         _build_ov0_object,
+        _build_trend_display_cmt,
     )
 
     doc = EmtpDocument.load(template_path)
     ui_font = "Droid Sans Fallback"
 
-    # 锁定 Language 1 & Language 2 均为 CJK 字体，杜绝 Arial 中文编译警告
-    if hasattr(doc, "sec11") and getattr(doc.sec11, "fonts_primary", None):
-        for lang_i in range(min(4, len(doc.sec11.fonts_primary))):
-            doc.sec11.fonts_primary[lang_i] = ui_font
+    # 全工程统一 CJK 安全字体（Section11 全 24 语种 + Port + EventLog），彻底清零 Arial 中文编译警告
+    _apply_cjk_zero_warning_fonts(doc, ui_font)
 
     # -----------------------------------------------------------------------
     # 1. 导入全套 PNG 皮肤与 16 帧 3D 序列至 Picture Library
@@ -1242,33 +1242,37 @@ def main() -> None:
     rst_btn.bind_label("W10_BTN_ALM13")
     lyr10.objects.append(rst_btn)
 
-    # R3 实时资料取样趋势图 (pt=41 on DL#0)
+    # R3 实时资料取样趋势图 (pt=41 on DL#0：分通道独立量程 CH0=HVLD 0..2500 / CH1=剔废率 0..500 / CH2=速度 0..600，小号 9pt 日期字体防顶边)
     lyr10.objects.append(CPartObject.make_picture((1382, 558, 1901, 785), g["card_w10_trend"]))
     lyr10.objects.append(_mk_text((1404, 566, 1884, 590), "W10_R3_TRD", "实时资料取样趋势 (CDataLog DL#0)", "LIVE DATALOG TREND (DL#0)", font_size=13, bold=True))
-    trd_w10 = CPartObject.make_trend_display(
+    trd_w10 = _build_trend_display_cmt(
         (1396, 598, 1886, 773),
+        CPartObject,
+        rgb,
         datalog_index=dl_idx,
         channel_count=3,
+        channel_ranges=[(0.0, 2500.0), (0.0, 500.0), (0.0, 600.0)],
         min_val=0.0,
-        max_val=2000.0,
+        max_val=2500.0,
         time_span_sec=60,
+        font_name=ui_font,
+        x_axis_font_size=9,
         bg_color=rgb(11, 22, 40),
         grid_color=rgb(30, 58, 95),
         border_color=rgb(59, 89, 120),
         axis_color=rgb(148, 163, 184),
         pen_colors=[rgb(56, 189, 248), rgb(248, 113, 113), rgb(52, 211, 153)],
     )
-    if getattr(trd_w10, "base", None) is not None:
-        for lb in trd_w10.base.state_labels:
-            lb.font_name = ui_font
     lyr10.objects.append(trd_w10)
 
-    # R4 实时报警监控 (pt=50 Event Display)
+    # R4 实时报警监控 (pt=50 Event Display：隐藏右下遮挡齿轮 + 加宽消息列至 372px 防截断)
     lyr10.objects.append(CPartObject.make_picture((1382, 800, 1901, 973), g["card_w10_alarm"]))
     lyr10.objects.append(_mk_text((1404, 808, 1884, 832), "W10_R4_ALM", "实时报警事件 (CEventLog)", "LIVE ALARMS (CEventLog)", font_size=13, bold=True))
     ev_w10 = _build_event_display_cmt(
         (1396, 838, 1886, 961), CPartObject, CArchiveReader, rgb, font_name=ui_font,
         theme={"bg_color": "#FFFFFF", "alt_bg_color": "#FEF2F2", "border_color": "#CBD5E1", "grid_color": "#E2E8F0", "text_color": "#0F172A"},
+        hide_gear=True,
+        msg_col_width=372.0,
     )
     # 放开 0..3 全报警类别过滤（原母本 sub_modes=(2,2,0) 仅滤类别 2）
     ev_w10.sub_modes = (0, 3, 0)
@@ -1347,22 +1351,24 @@ def main() -> None:
     lyr12.objects.append(
         _mk_text((44, 113, 1860, 140), "W12_TRD_HDR", "CDataLog 实时多通道曲线 (CH1: HVLD 电流 | CH2: 剔废率 | CH3: 速度 BPM)", "CDATALOG LIVE TREND (CH1: HVLD uA | CH2: REJECT | CH3: BPM)", font_size=15, bold=True)
     )
-    trd12 = CPartObject.make_trend_display(
+    trd12 = _build_trend_display_cmt(
         (34, 154, 1884, 514),
+        CPartObject,
+        rgb,
         datalog_index=dl_idx,
         channel_count=3,
+        channel_ranges=[(0.0, 2500.0), (0.0, 500.0), (0.0, 600.0)],
         min_val=0.0,
-        max_val=2000.0,
+        max_val=2500.0,
         time_span_sec=120,
+        font_name=ui_font,
+        x_axis_font_size=10,
         bg_color=rgb(11, 22, 40),
         grid_color=rgb(30, 58, 95),
         border_color=rgb(59, 89, 120),
         axis_color=rgb(148, 163, 184),
         pen_colors=[rgb(56, 189, 248), rgb(248, 113, 113), rgb(52, 211, 153)],
     )
-    if getattr(trd12, "base", None) is not None:
-        for lb in trd12.base.state_labels:
-            lb.font_name = ui_font
     lyr12.objects.append(trd12)
 
     lyr12.objects.append(CPartObject.make_picture((18, 546, 1901, 973), g["card_w12_half"]))

@@ -37,12 +37,12 @@ _RECIPE_DT_MAP = {
 }
 
 _ALARM_COND_MAP = {
-    "==": 1, "eq": 1,
-    "!=": 2, "ne": 2,
-    "<": 3, "lt": 3,
+    "==": 2, "eq": 2,
+    "!=": 3, "ne": 3,
     ">": 4, "gt": 4,
-    "<=": 5, "le": 5,
+    "<": 5, "lt": 5,
     ">=": 6, "ge": 6,
+    "<=": 7, "le": 7,
 }
 
 _DATALOG_FMT_MAP = {
@@ -80,13 +80,18 @@ def _compat_ctx(driver_id: int | None):
     return nullcontext()
 
 
-def _build_ov0_object(rect: tuple[int, int, int, int], CPartObject):
-    """基于已标定 546B 无嵌套 MFC 类的 pt=69 母本构造 PID 安全的操作记录检视控件（rect 为 <4H uint16）。"""
+def _build_ov0_object(rect: tuple[int, int, int, int], CPartObject, *, font_name: str = "Droid Sans Fallback"):
+    """基于已标定 546B 无嵌套 MFC 类的 pt=69 母本构造 PID 安全的操作记录检视控件（rect 为 <4H uint16，并替换内置 Arial 消警告）。"""
     if not _OV0_PROFILE_BIN.is_file():
         return None
     raw = bytearray(_OV0_PROFILE_BIN.read_bytes())
     x1, y1, x2, y2 = [int(v) for v in rect]
     struct.pack_into("<4H", raw, 44, x1, y1, x2, y2)
+    needle = b"\x05\x00Arial"
+    idx_f = bytes(raw).find(needle)
+    if idx_f >= 0 and font_name and font_name != "Arial":
+        fb = font_name.encode("ascii", errors="ignore") or b"Droid Sans Fallback"
+        raw = bytearray(bytes(raw[:idx_f]) + struct.pack("<H", len(fb)) + fb + bytes(raw[idx_f + len(needle):]))
     payload = bytes(raw)
     obj = CPartObject()
     obj.part_type = 69
@@ -105,6 +110,79 @@ def _hex_cr(color: str) -> int:
     return int(s[0:2], 16) | (int(s[2:4], 16) << 8) | (int(s[4:6], 16) << 16)
 
 
+def _apply_cjk_zero_warning_fonts(doc: Any, ui_font: str) -> None:
+    """将全工程默认字体（Section11 全部语种 + Port 描述字体 + 既有 EventLog）统一为 CJK 安全字体，彻底清零 Arial 中文警告。"""
+    if hasattr(doc, "sec11") and getattr(doc.sec11, "fonts_primary", None):
+        doc.sec11.fonts_primary = [ui_font] * len(doc.sec11.fonts_primary)
+    for port in getattr(doc, "ports", None) or []:
+        if str(getattr(port, "font_or_desc_800", "") or "").strip().lower() == "arial":
+            port.font_or_desc_800 = ui_font
+    for ev in getattr(doc, "eventlogs", None) or []:
+        ev.font_name = ui_font
+
+
+def _build_trend_display_cmt(
+    rect: tuple[int, int, int, int],
+    CPartObject: Any,
+    rgb: Any,
+    *,
+    datalog_index: int = 0,
+    channel_count: int = 2,
+    channel_ranges: list[tuple[float, float]] | None = None,
+    min_val: float = 0.0,
+    max_val: float = 100.0,
+    time_span_sec: int = 60,
+    font_name: str = "Droid Sans Fallback",
+    x_axis_font_size: int = 9,
+    bg_color: int | None = None,
+    grid_color: int | None = None,
+    border_color: int | None = None,
+    axis_color: int | None = None,
+    pen_colors: list[int] | None = None,
+) -> Any:
+    """构造支持分通道独立 (y_min, y_max) 量程且零 Arial 警告的 pt=41 趋势图控件（经 EBPro 497 0错误0警告实证）。"""
+    n_ch = max(1, min(64, int(channel_count)))
+    t_obj = CPartObject.make_trend_display(
+        rect,
+        datalog_index=datalog_index,
+        channel_count=n_ch,
+        min_val=min_val,
+        max_val=max_val,
+        time_span_sec=time_span_sec,
+        bg_color=bg_color,
+        grid_color=grid_color,
+        border_color=border_color,
+        axis_color=axis_color,
+        pen_colors=pen_colors,
+    )
+    if getattr(t_obj, "slots", None) and len(t_obj.slots) >= 2:
+        t_obj.slots[1].device_name = font_name
+    if getattr(t_obj, "base", None) is not None:
+        for lb in t_obj.base.state_labels:
+            lb.font_name = font_name
+            if int(getattr(lb, "font_size", 10) or 10) >= 14:
+                lb.font_size = int(x_axis_font_size)
+
+    # 构造带每通道独立 (y_min, y_max) 与 CJK 安全 X 轴字体的完整 raw_0x29 块（含末尾双 datalog_index 校验）
+    dl_idx = int(datalog_index) & 0xFF
+    ranges = list(channel_ranges or [(min_val, max_val)] * n_ch)
+    buf = bytearray()
+    buf += struct.pack("<ddII", float(min_val), 1.0, 17891338, 5)
+    buf.append(64)
+    for ci in range(64):
+        if ci < n_ch:
+            cmin, cmax = ranges[ci] if ci < len(ranges) else (min_val, max_val)
+            buf += bytes([2, 0, 0]) + struct.pack("<dddd", float(cmin), float(cmin), 1.0, float(cmax))
+        else:
+            buf += bytes([1, 0, 0]) + struct.pack("<dddd", 0.0, 0.0, 1.0, 100.0)
+    buf += bytes([dl_idx, 1, 1])
+    buf += bytes([0]) + b"\xff\xfe\xff\x01" + "0".encode("utf-16-le") + bytes([2, 1]) + struct.pack("<I", 0) + b"\xff\xfe\xff\x00"
+    fb = font_name.encode("utf-8")
+    buf += struct.pack("<HHH", 11, 128, 1) + struct.pack("<H", len(fb)) + fb + struct.pack("<BIHHHH", int(x_axis_font_size), 0, 0, 0, 16, dl_idx)
+    t_obj.type_params["raw_0x29"] = bytes(buf)
+    return t_obj
+
+
 def _build_event_display_cmt(
     rect: tuple[int, int, int, int],
     CPartObject,
@@ -113,8 +191,10 @@ def _build_event_display_cmt(
     *,
     font_name: str = "Droid Sans Fallback",
     theme: dict[str, Any] | None = None,
+    hide_gear: bool = True,
+    msg_col_width: float | None = None,
 ):
-    """基于 P7-F3 真 cMT 492 母本 (event_display_pt50_flat_492.bin) 构造零编译错误且适配深/浅工业皮肤的 pt=50 事件显示控件。"""
+    """基于 P7-F3 真 cMT 492 母本 (event_display_pt50_flat_492.bin) 构造零编译错误、无齿轮遮挡且列宽自适应的 pt=50 事件显示控件。"""
     if not _EV50_PROFILE_BIN.is_file():
         return CPartObject.make_event_display(rect, font_name=font_name, font_size=12)
     raw = _EV50_PROFILE_BIN.read_bytes()
@@ -125,6 +205,10 @@ def _build_event_display_cmt(
     old_rc = tuple(p.base.rect)
     dx, dy = int(rect[0]) - int(old_rc[0]), int(rect[1]) - int(old_rc[1])
     p.base.rect = tuple(int(v) for v in rect)
+    if hide_gear:
+        # 清除 ctrl_flags[0] bit7 (0x80)，隐藏右下角遮挡时间列的浮动设置齿轮按钮
+        cf = tuple(p.ctrl_flags)
+        p.ctrl_flags = (int(cf[0]) & ~0x80, cf[1], cf[2])
     th = theme or {}
     bg = _hex_cr(th.get("bg_color", "#FFFFFF"))
     alt = _hex_cr(th.get("alt_bg_color", "#F8FAFC"))
@@ -144,11 +228,17 @@ def _build_event_display_cmt(
         lb.text_color = bg if i == 1 else (grid if i == 6 else fg)
     raw_al = p.type_params.get("raw_alarm")
     if isinstance(raw_al, (bytes, bytearray)):
+        ra = bytearray(raw_al)
+        box_w = max(200, int(rect[2]) - int(rect[0]))
+        eff_col_w = float(msg_col_width) if msg_col_width is not None else max(240.0, float(box_w - 118))
+        if len(ra) >= 8:
+            struct.pack_into("<d", ra, 0, eff_col_w)
         needle = b"\x05\x00Arial"
-        idx_f = bytes(raw_al).find(needle)
+        idx_f = bytes(ra).find(needle)
         if idx_f >= 0:
             fb = font_name.encode("ascii", errors="ignore") or b"Droid Sans Fallback"
-            p.type_params["raw_alarm"] = bytes(raw_al[:idx_f]) + struct.pack("<H", len(fb)) + fb + bytes(raw_al[idx_f + len(needle):])
+            ra = bytearray(bytes(ra[:idx_f]) + struct.pack("<H", len(fb)) + fb + bytes(ra[idx_f + len(needle):]))
+        p.type_params["raw_alarm"] = bytes(ra)
     return p
 
 
@@ -162,6 +252,9 @@ def _build_history_display_cmt(
     *,
     font_name: str = "Droid Sans Fallback",
     theme: dict[str, Any] | None = None,
+    show_time: bool = True,
+    show_date: bool = True,
+    time_format_flag: int = 1,
 ):
     """基于 P7-E4 真 cMT 492 母本 (event_display_flat_492.bin, 含 122B raw_0x39) 构造 PID 安全且适配深/浅皮肤的 pt=57 历史数据显示控件。"""
     if not _HD57_PROFILE_BIN.is_file():
@@ -179,7 +272,10 @@ def _build_history_display_cmt(
     p.type_params["datalog_index"] = dl_i
     raw39 = bytearray(p.type_params.get("raw_0x39") or b"")
     if len(raw39) >= 8:
+        b4 = bytes([1 if show_time else 0, int(time_format_flag) & 1, 1 if show_date else 0, 1])
+        raw39[0:4] = b4
         struct.pack_into("<I", raw39, 4, dl_i)
+        p.type_params["b4_39"] = b4
         p.type_params["raw_0x39"] = bytes(raw39)
     th = theme or {}
     # pt=57 原厂表体采用浅色数据行渲染，始终锁定高对比深色正文与蓝灰表头确保 WCAG AAA 可读性
@@ -225,6 +321,26 @@ def _find_free_nav_rect(win: Any, win_w: int, win_h: int) -> tuple[int, int, int
     return candidates[0]
 
 
+def _resolve_recipe_view_col_id(doc: Any, table_index: int = 0) -> str:
+    """根据已标定 CEBRecipeContainerS 列 ID 规律计算目标配方表的 pt=67 slots[0] 绑定列号（reg_type=125）。"""
+    tables = list(getattr(getattr(doc, "recipes", None), "tables", None) or [])
+    if not tables:
+        return "4"
+    idx = max(0, min(len(tables) - 1, int(table_index)))
+    tbl = tables[idx]
+    cols = list(getattr(tbl, "columns", None) or [])
+    # 优先取该表首个非系统列的真实 col_id（与 配方数据库.emtp / DEM-0012 实证完全一致）
+    sys_names = {"Selection", "Count", "Command", "Result"}
+    for c in cols:
+        cname = str(getattr(c, "name", "") or "")
+        cid = getattr(c, "col_id", None)
+        if cname not in sys_names and cid is not None:
+            return str(int(cid))
+    if cols and getattr(cols[0], "col_id", None) is not None:
+        return str(int(cols[0].col_id))
+    return "4"
+
+
 def _populate_subsystem_dashboard(
     doc: Any,
     *,
@@ -241,6 +357,7 @@ def _populate_subsystem_dashboard(
     CArchiveReader,
     PartAddressSlot,
     rgb,
+    recipe_table_index: int = 0,
 ) -> dict[str, Any]:
     """在 W10（若空白）或新建空槽窗口（若 W10 已有 PLC 控件）按现代工业美学皮肤布置 4 象限真控件并绑定双语文字库。"""
     src_win = doc.windows.get(10)
@@ -415,6 +532,21 @@ def _populate_subsystem_dashboard(
         return _bind_bilingual(o, key, zh, en)
 
     def _make_trend_clean(rc: tuple[int, int, int, int], dl_idx: int, ch_cnt: int):
+        if is_cmtp:
+            return _build_trend_display_cmt(
+                rc,
+                CPartObject,
+                rgb,
+                datalog_index=dl_idx,
+                channel_count=ch_cnt,
+                font_name=ui_font,
+                x_axis_font_size=9,
+                bg_color=bg_cr,
+                grid_color=grid_cr,
+                border_color=border_cr,
+                axis_color=axis_cr,
+                pen_colors=[accent_cr, rgb(34, 197, 94), rgb(245, 158, 11), rgb(239, 68, 68)],
+            )
         t_obj = CPartObject.make_trend_display(
             rc,
             datalog_index=dl_idx,
@@ -425,13 +557,12 @@ def _populate_subsystem_dashboard(
             axis_color=axis_cr,
             pen_colors=[accent_cr, rgb(34, 197, 94), rgb(245, 158, 11), rgb(239, 68, 68)],
         )
-        if is_cmtp and getattr(t_obj, "base", None) is not None:
-            for lb in t_obj.base.state_labels:
-                lb.font_name = ui_font
         return t_obj
 
-    def _make_recipe_clean(rc: tuple[int, int, int, int]):
+    def _make_recipe_clean(rc: tuple[int, int, int, int], table_idx: int = 0):
         rv = CPartObject.make_recipe_view(rc, selection_address="LW-500", font_name=ui_font, font_size=12)
+        col_id_str = _resolve_recipe_view_col_id(doc, table_idx)
+        rv.slots[0] = PartAddressSlot(device_name="Local HMI", reg_type=125, address_str=col_id_str, data_width=2, addr_aux=1)
         if getattr(rv, "base", None) is not None:
             rv.base.state_colors = [(bg_cr, border_cr), (alt_bg_cr, accent_cr), (bg_cr, border_cr)]
             for idx, lb in enumerate(rv.base.state_labels):
@@ -440,14 +571,15 @@ def _populate_subsystem_dashboard(
                     lb.text_color = fg_cr
                 elif idx == 3:
                     lb.text_color = bg_cr
-        return rv
+        return rv, col_id_str
 
-    # 象限 (0,0)：配方检视 (pt=67)
+    # 象限 (0,0)：配方检视 (pt=67，支持多表 col_id 精确绑定)
     if has_recipes:
         lrc, brc = _quad(0, 0)
         lyr.objects.append(_make_section_hdr(f"WVS_SEC_REC_W{target_wid}", "1. 配方数据库检视 (pt=67)", "1. Recipe View (pt=67)", lrc))
-        lyr.objects.append(_make_recipe_clean(brc))
-        added.append({"kind": "recipe_view", "part_type": 67, "rect": list(brc)})
+        rv_obj, rv_col_id = _make_recipe_clean(brc, recipe_table_index)
+        lyr.objects.append(rv_obj)
+        added.append({"kind": "recipe_view", "part_type": 67, "recipe_table_index": int(recipe_table_index), "bound_col_id": rv_col_id, "rect": list(brc)})
 
     # 象限 (0,1)：报警/事件显示 (pt=50 Event Display)
     if has_alarms:
@@ -496,7 +628,7 @@ def _populate_subsystem_dashboard(
     if has_oplog:
         lrc, brc = _quad(1, 1)
         if is_cmt_492:
-            ov0 = _build_ov0_object(brc, CPartObject)
+            ov0 = _build_ov0_object(brc, CPartObject, font_name=ui_font)
             if ov0 is not None:
                 lyr.objects.append(_make_section_hdr(f"WVS_SEC_OPL_W{target_wid}", "4. 全局操作记录检视 (pt=69)", "4. Operation Log (pt=69)", lrc))
                 lyr.objects.append(ov0)
@@ -523,6 +655,7 @@ def main() -> None:
     datalogs = list(req.get("datalogs") or [])
     operation_log = req.get("operation_log")
     add_view_widgets = bool(req.get("add_view_widgets", True))
+    recipe_table_index = int(req.get("recipe_table_index") or 0)
     dashboard_title = str(req.get("dashboard_title") or "高级子系统产线看板")
     theme_id = str(req.get("theme_id") or "weintek_blue")
     from studio.backend.native_style_engine import resolve_native_style
@@ -547,10 +680,8 @@ def main() -> None:
         doc = EmtpDocument.load(template_path)
         is_cmtp = Path(out_path).suffix.lower() == ".cmtp"
         ui_font = "Droid Sans Fallback" if is_cmtp else "微软雅黑"
-        # 将 Language 1 默认字体由 Arial 切为 CJK 字体，消除 EBPro「某些文字可能无法使用 Arial 字体正确显示」编译警告
-        if hasattr(doc, "sec11") and getattr(doc.sec11, "fonts_primary", None):
-            if str(doc.sec11.fonts_primary[0] or "").strip().lower() == "arial":
-                doc.sec11.fonts_primary[0] = ui_font
+        # 将全工程默认字体（Section11 全部语种 + 端口描述 + 既有报警）统一为 CJK 安全字体，彻底清零 Arial 中文编译警告
+        _apply_cjk_zero_warning_fonts(doc, ui_font)
 
         # 1. 配方数据库 (CEBRecipeContainerS)
         for tbl in recipes:
@@ -574,6 +705,15 @@ def main() -> None:
             for row in tbl.get("rows") or tbl.get("records") or []:
                 rt.add_record(row)
             written["recipes"] += 1
+
+        # 全局单调重排全部配方表的 col_id（1, 2, 3...），避免 emtp_toolkit 多表列号冲突，
+        # 确保 pt=67 slots[0] (reg_type=125) 可通过全局唯一 col_id 精确绑定任意第 N 张表！
+        if getattr(doc, "recipes", None) and getattr(doc.recipes, "tables", None):
+            global_cid = 1
+            for rt_i in doc.recipes.tables:
+                for col_i in getattr(rt_i, "columns", None) or []:
+                    col_i.col_id = global_cid
+                    global_cid += 1
 
         # 2. 事件 / 报警登录 (CEventLog)
         for alm in alarms:
@@ -652,6 +792,13 @@ def main() -> None:
                 s17.a_u32 = max(1, min(10_000_000, int(max_rec)))
             if operation_log.get("flags_b1") is not None:
                 s17.a_b1 = int(operation_log["flags_b1"])
+            storage_loc = operation_log.get("storage_location")
+            if storage_loc is not None:
+                _loc_map = {"hmi_memory": 0xFF, "usb1": 0, "usb2": 1, "sd_card": 2}
+                loc_key = str(storage_loc).strip().lower()
+                if loc_key not in _loc_map:
+                    raise ValueError(f"OPLOG_STORAGE_INVALID: 不支持的操作日志存储介质 '{storage_loc}'")
+                s17.a_b2 = _loc_map[loc_key]
             ctrl_addr = operation_log.get("control_address")
             if ctrl_addr is not None:
                 cstr = str(ctrl_addr).strip()
@@ -662,6 +809,10 @@ def main() -> None:
                 "enabled": bool(s17.a_enabled),
                 "max_records": int(s17.a_u32),
                 "flags_b1": int(s17.a_b1),
+                "flags_b2": int(getattr(s17, "a_b2", 255)),
+                "storage_location": {0xFF: "hmi_memory", 0: "usb1", 1: "usb2", 2: "sd_card"}.get(
+                    int(getattr(s17, "a_b2", 255)), "hmi_memory"
+                ),
                 "control_address": s17.a_addr.address,
             }
 
@@ -682,6 +833,7 @@ def main() -> None:
                 CArchiveReader=CArchiveReader,
                 PartAddressSlot=PartAddressSlot,
                 rgb=rgb,
+                recipe_table_index=recipe_table_index,
             )
 
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)

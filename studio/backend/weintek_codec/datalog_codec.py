@@ -21,27 +21,36 @@ _ADDR_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*?)[\s\-]?(\d+)$")
 CALIBRATION_META: dict[str, Any] = {
     "pt41_trend_display": {
         "datalog_index": {
-            "status": "consistent_zero_only_needs_ab_pair",
+            "status": "calibrated_verified_497",
             "anchor_hex": "040029",
-            "value_offset_from_pt": 1,
+            "dual_sync_offsets": "raw_0x29[25+64*35] (u8) & raw_0x29[-2:] (u16)",
             "width_bytes": 1,
-            "note": "在 HmiTest / p7f3 / trend_display_flat_492.bin 三份样本均一致指向 0，待 0 vs 1 单变量差分最终锁死",
+            "note": "已在 EBPro 6.10.02.497 实机 0错误0警告 锁定双同步偏移",
         },
-        "y_axis_min": "uncalibrated",
-        "y_axis_max": "uncalibrated",
-        "channel_colors": "uncalibrated",
+        "per_channel_y_bounds": {
+            "status": "calibrated_verified_497",
+            "stride_bytes": 35,
+            "layout": "u8 active(2=on/1=off), u8 0, u8 0, f64 y_min, f64 y_min2, f64 1.0, f64 y_max",
+        },
+        "y_axis_min": "calibrated_verified_497",
+        "y_axis_max": "calibrated_verified_497",
+        "channel_colors": "calibrated_verified_497",
+        "x_axis_font": {
+            "status": "calibrated_verified_497",
+            "layout": "std_wstring(font_name) + u8(font_size) at raw_0x29 tail",
+        },
     },
     "pt57_history_data_display": {
         "datalog_index": {
-            "status": "candidate_from_hmitest_ab_pair",
+            "status": "calibrated_verified_497",
             "anchor_hex": "000239",
-            "value_offset_from_pt": 1,
-            "width_bytes": 1,
-            "candidate_offsets_in_hmitest": [147, 446],
-            "note": "HmiTest 双等长 pt=57 (12576B, 仅差 26B) 实测 +446 (pt_echo+1) 为 0x00 vs 0x01，待单变量差分最终锁死",
+            "raw_0x39_offset": 4,
+            "width_bytes": 4,
+            "note": "经 event_display_flat_492.bin 与 EBPro 497 实机编译锁定 raw_0x39[4:8] (u32) + sub_modes[0]",
         },
         "column_widths": "uncalibrated",
-        "time_format": "uncalibrated",
+        "column_visibility_mask": "calibrated_verified_497 (raw_0x39[22:122] 100B visibility flags; pixel widths auto-computed by EBPro)",
+        "time_format": "calibrated_verified_497 (raw_0x39[0:4] b4_39=[show_time, time_format_flag, show_date, 1])",
     },
 }
 

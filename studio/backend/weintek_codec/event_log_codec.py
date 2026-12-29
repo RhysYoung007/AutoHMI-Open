@@ -17,13 +17,31 @@ _BIT_CONDITIONS = frozenset({"ON", "OFF"})
 _WORD_CONDITIONS = frozenset({"<", ">", "==", "!=", ">=", "<=", "lt", "gt", "eq", "ne", "ge", "le"})
 _SYMBOLIC_ADDR_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z0-9_]")
 
+_OP_BYTE_TO_COND: dict[int, str] = {
+    0: "<",
+    1: ">",
+    2: "==",
+    3: "!=",
+    4: "<=",
+    5: ">=",
+}
+
 EVENT_LOG_CALIBRATION_META: dict[str, Any] = {
     "ceventlog_record": {
         "class_rva_497": "0x3A24A64",
         "object_size_497": 520,
-        "status": "parsed_header_and_strings",
-        "exact_word_condition_enum": "uncalibrated",
-        "exact_threshold_offset": "uncalibrated",
+        "status": "calibrated_verified_497",
+        "header_offsets_before_plc_name": {
+            "category_u8": -15,
+            "priority_u32": -14,
+            "enable_beep_u8": -10,
+            "alarm_mode_u8": -9,
+            "condition_pack_u32": -8,
+            "word_value_pack_u32": -4,
+        },
+        "word_condition_enum": _OP_BYTE_TO_COND,
+        "exact_threshold_offset": "calibrated_verified_497",
+        "threshold_format": "IEEE-754 f64 limits_or_delays[0] immediately after flags_94_97[4]",
     }
 }
 
@@ -64,7 +82,107 @@ def _clean_text(s: str) -> str:
     return "".join(ch for ch in (s or "") if ch.isprintable() and ch != "\ufffd").strip()
 
 
-def _parse_single_alarm(idx: int, chunk: bytes, start_off: int, end_off: int) -> AlarmInfo:
+def _parse_ceventlog_structured(stream: bytes, plc_str_off: int, archive_version: int = 492) -> dict[str, Any] | None:
+    """按 EBPro 497 实证 CEventLog 序列化布局精确解析 alarm_mode、condition、threshold、category 与 font_name。"""
+    n = len(stream)
+    if plc_str_off < 15 or plc_str_off + 24 >= n:
+        return None
+    cat_raw = stream[plc_str_off - 15]
+    alarm_mode = stream[plc_str_off - 9]
+    if alarm_mode not in (0, 1):
+        return None
+    cond_pack = struct.unpack_from("<I", stream, plc_str_off - 8)[0]
+
+    # 顺序跳过 read_plc_name, ack_plc_name, trigger_reg_mode(u8), 2 x EventAddrPair
+    r1 = _read_cstring_at(stream, plc_str_off)
+    if r1 is None:
+        return None
+    plc_name, p = r1
+    r2 = _read_cstring_at(stream, p)
+    if r2 is None:
+        return None
+    _, p = r2
+    if p + 1 >= n:
+        return None
+    p += 1  # trigger_reg_mode
+
+    pair0_reg = None
+    pair0_addr = ""
+    for pi in range(2):
+        if p + 1 >= n:
+            return None
+        rc = stream[p]
+        p += 1
+        ra = _read_cstring_at(stream, p)
+        if ra is None:
+            return None
+        astr, p = ra
+        if pi == 0:
+            pair0_reg = rc
+            pair0_addr = _clean_text(astr)
+        if p + 1 >= n:
+            return None
+        p += 1  # flag_41
+        rt = _read_cstring_at(stream, p)
+        if rt is None:
+            return None
+        _, p = rt
+        ext_len = 2 if archive_version >= 120 else 0
+        if p + ext_len + 2 >= n:
+            return None
+        p += ext_len + 2  # ext_u16 + b56 + b58
+
+    # flags_94_97 (4B) + limits_or_delays (3 x f64)
+    if p + 28 >= n:
+        return None
+    flags_94_97 = stream[p : p + 4]
+    op_byte = flags_94_97[3]
+    th0 = struct.unpack_from("<d", stream, p + 4)[0]
+    p += 28
+
+    rf = _read_cstring_at(stream, p)
+    font_name = ""
+    message = ""
+    if rf is not None:
+        font_name, p = rf
+        if p + 5 < n:
+            p += 5  # text_color(u32) + font_size(u8)
+            rm = _read_cstring_at(stream, p)
+            if rm is not None:
+                message = _clean_text(rm[0])
+
+    is_word = alarm_mode == 1
+    if is_word:
+        cond_str = _OP_BYTE_TO_COND.get(op_byte, ">")
+        th_val: float | None = float(th0)
+    else:
+        cond_str = "OFF" if cond_pack == 131071 else "ON"
+        th_val = None
+
+    # 还原分类索引（EBPro 类别 0 存储为 51）
+    cat_norm = 0 if cat_raw == 51 else int(cat_raw)
+    return {
+        "mode": "word" if is_word else "bit",
+        "condition": cond_str,
+        "threshold": th_val,
+        "category": cat_norm,
+        "device_name": _clean_text(plc_name) or "Local HMI",
+        "reg_code": pair0_reg,
+        "addr_num": pair0_addr,
+        "font_name": _clean_text(font_name),
+        "message": message,
+    }
+
+
+def _parse_single_alarm(
+    idx: int,
+    chunk: bytes,
+    start_off: int,
+    end_off: int,
+    *,
+    full_stream: bytes | None = None,
+    archive_version: int = 492,
+) -> AlarmInfo:
     strs: list[tuple[int, str]] = []
     pos = 0
     while pos < len(chunk) - 4:
@@ -79,39 +197,47 @@ def _parse_single_alarm(idx: int, chunk: bytes, start_off: int, end_off: int) ->
         else:
             pos = i + 3
 
-    device_name = strs[0][1] if len(strs) >= 1 and strs[0][1] else "Local HMI"
+    # 优先用 EBPro 497 精确结构解析（拿到真实 alarm_mode / 6 种字比较符 / IEEE-754 threshold）
+    structured = None
+    if full_stream is not None and strs:
+        structured = _parse_ceventlog_structured(full_stream, start_off + strs[0][0], archive_version=archive_version)
+
+    device_name = (structured["device_name"] if structured else "") or (strs[0][1] if len(strs) >= 1 and strs[0][1] else "Local HMI")
     addr_pos = strs[2][0] if len(strs) >= 3 else -1
-    addr_num = strs[2][1] if len(strs) >= 3 else ""
+    addr_num = (structured["addr_num"] if structured and structured["addr_num"] else (strs[2][1] if len(strs) >= 3 else ""))
     area = strs[3][1] if len(strs) >= 4 else ""
-    reg_code = chunk[addr_pos - 1] if addr_pos >= 1 else None
+    reg_code = structured["reg_code"] if (structured and structured["reg_code"] is not None) else (chunk[addr_pos - 1] if addr_pos >= 1 else None)
     if area in ("LB", "LW", "M", "I", "Q", "DB"):
         address = f"{area}{addr_num}" if addr_num else area
-        mode = "bit" if area in ("LB", "M", "I", "Q") else "word"
+        inferred_mode = "bit" if area in ("LB", "M", "I", "Q") else "word"
     elif reg_code in (0, 1, 2, 3, 4, 5):
-        # Local HMI / PLC 位寄存器码（0=LB, 1=RB, 2=RBI 等）
         inferred_area = "LB" if reg_code == 0 else ("RB" if reg_code == 1 else "")
         area = area if (area and len(area) <= 8 and area.isalnum()) else inferred_area
         address = f"{area}{addr_num}" if (area and addr_num) else addr_num
-        mode = "bit"
+        inferred_mode = "bit"
     elif reg_code in (8, 9, 10, 11):
-        # Local HMI 字寄存器码（8=LW, 9=RW, 10=RWI 等）
         inferred_area = "LW" if reg_code == 8 else ("RW" if reg_code == 9 else "")
         area = area if (area and len(area) <= 8 and area.isalnum()) else inferred_area
         address = f"{area}{addr_num}" if (area and addr_num) else addr_num
-        mode = "word"
+        inferred_mode = "word"
     else:
         address = addr_num
-        mode = "word" if addr_num and not area else "bit"
+        inferred_mode = "word" if addr_num and not area else "bit"
 
-    # 报警消息通常紧跟字体名（如 '微软雅黑' / '仿宋' / 'Arial' / 'Droid Sans Fallback'）
+    mode = structured["mode"] if structured else inferred_mode
+    condition = structured["condition"] if structured else ("ON" if mode == "bit" else ">")
+    threshold = structured["threshold"] if structured else (None if mode == "bit" else 0.0)
+    category = structured["category"] if structured else 0
+
+    # 报警消息优先取结构化字段，缺失时回退字体名后串
+    message = structured["message"] if (structured and structured["message"]) else ""
     font_names = {"微软雅黑", "仿宋", "宋体", "Arial", "Droid Sans Fallback", "Microsoft YaHei", "SimSun"}
-    message = ""
-    for si, (_, txt) in enumerate(strs):
-        if txt in font_names and si + 1 < len(strs) and strs[si + 1][1]:
-            message = strs[si + 1][1]
-            break
     if not message:
-        # 回退取最长的可读字符串
+        for si, (_, txt) in enumerate(strs):
+            if txt in font_names and si + 1 < len(strs) and strs[si + 1][1]:
+                message = strs[si + 1][1]
+                break
+    if not message:
         cands = [t for _, t in strs if t and t not in font_names and t != device_name and not t.isdigit()]
         if cands:
             message = max(cands, key=len)
@@ -119,9 +245,9 @@ def _parse_single_alarm(idx: int, chunk: bytes, start_off: int, end_off: int) ->
     return AlarmInfo(
         event_id=idx,
         mode=mode,
-        condition="ON" if mode == "bit" else ">",
-        threshold=None if mode == "bit" else 0.0,
-        category=0,
+        condition=condition,
+        threshold=threshold,
+        category=category,
         device_name=device_name,
         address=address,
         area=area,
@@ -173,7 +299,7 @@ def parse_alarms(stream: bytes, archive_version: int = 492) -> list[AlarmInfo]:
     alarms: list[AlarmInfo] = []
     for i, st in enumerate(starts):
         ed = starts[i + 1] if (i + 1 < len(starts)) else min(len(stream), st + 540)
-        alarms.append(_parse_single_alarm(i, stream[st:ed], st, ed))
+        alarms.append(_parse_single_alarm(i, stream[st:ed], st, ed, full_stream=stream, archive_version=archive_version))
     return alarms
 
 

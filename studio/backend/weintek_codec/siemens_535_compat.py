@@ -34,23 +34,13 @@ def _find_st_ab_pid_in_reader(ar) -> int | None:
 
 
 def _locate_st_ab_tag_offsets(blob: bytes, orig_tag_u16: int) -> list[int]:
-    """精确定位 535 符号树中全部 `stABStructInfo` 块头 2B 类标签偏移（校验块结构，防误改数据区）。"""
+    """精确定位 535/277/121/445/627 符号树中全部 `stABStructInfo` 块头 2B 类标签偏移（校验块结构，防误改数据区）。"""
     tag_bytes = struct.pack("<H", orig_tag_u16)
-    first_off = blob.find(tag_bytes, 0, min(len(blob), 160))
-    if first_off < 4:
-        return []
-    expected_cnt = struct.unpack_from("<I", blob, first_off - 4)[0]
-    if expected_cnt == 0 or expected_cnt > 100000:
-        return []
-
-    # 先按精确块结构扫描：<u16 tag><u8 len (or ff u16 len)><bname><u8 0><u32 entry_cnt>
-    offsets: list[int] = []
-    pos = first_off
     n = len(blob)
-    while pos < n - 8:
-        hit = blob.find(tag_bytes, pos)
+
+    def _is_valid_struct_hdr(hit: int) -> tuple[bool, int]:
         if hit < 0 or hit + 8 >= n:
-            break
+            return False, hit + 2
         nlen = blob[hit + 2]
         if nlen == 0xFF and hit + 5 < n:
             nlen = struct.unpack_from("<H", blob, hit + 3)[0]
@@ -60,12 +50,43 @@ def _locate_st_ab_tag_offsets(blob: bytes, orig_tag_u16: int) -> list[int]:
         if 1 <= nlen <= 255 and after_name + 5 <= n and blob[after_name] == 0x00:
             ecnt = struct.unpack_from("<I", blob, after_name + 1)[0]
             if ecnt <= 50000:
-                offsets.append(hit)
-                pos = after_name + 5
-                continue
+                return True, after_name + 5
+        return False, hit + 2
+
+    # 全块查找首个合法 stABStructInfo 块头（其前 4 字节为 <u32 expected_cnt>）
+    first_off = -1
+    expected_cnt = 0
+    scan = 4
+    while scan < n - 8:
+        cand = blob.find(tag_bytes, scan)
+        if cand < 4:
+            break
+        ok_hdr, _ = _is_valid_struct_hdr(cand)
+        if ok_hdr:
+            ec = struct.unpack_from("<I", blob, cand - 4)[0]
+            if 1 <= ec <= 100000:
+                first_off = cand
+                expected_cnt = ec
+                break
+        scan = cand + 2
+
+    if first_off < 4 or expected_cnt <= 0:
+        return []
+
+    # 按精确块结构扫描：<u16 tag><u8 len (or ff u16 len)><bname><u8 0><u32 entry_cnt>
+    offsets: list[int] = []
+    pos = first_off
+    while pos < n - 8:
+        hit = blob.find(tag_bytes, pos)
+        if hit < 0 or hit + 8 >= n:
+            break
+        ok_hdr, nxt = _is_valid_struct_hdr(hit)
+        if ok_hdr:
+            offsets.append(hit)
+            pos = nxt
+            continue
         pos = hit + 2
 
-    # 若精确结构计数与 expected_cnt 一致则采用；否则若全块仅恰好出现 expected_cnt 次也安全采用
     if len(offsets) == expected_cnt:
         return offsets
     raw_all: list[int] = []
@@ -79,6 +100,31 @@ def _locate_st_ab_tag_offsets(blob: bytes, orig_tag_u16: int) -> list[int]:
     if len(raw_all) == expected_cnt:
         return raw_all
     return offsets
+
+
+def capture_st_ab_reloc_meta(ar, blob: bytes) -> tuple[int | None, list[int]]:
+    """记录符号块中原始 stABStructInfo 类标签及其全部块头偏移，供增量改窗后重定位。"""
+    orig_pid = _find_st_ab_pid_in_reader(ar)
+    if orig_pid is None or not blob:
+        return None, []
+    orig_tag = 0x8000 | int(orig_pid)
+    return orig_tag, _locate_st_ab_tag_offsets(blob, orig_tag)
+
+
+def relocate_st_ab_blob(aw, blob: bytes, orig_tag: int | None, tag_offsets: list[int] | None) -> bytes:
+    """将符号块内的 stABStructInfo 类标签精确重定位至目标 CArchiveWriter 的新 PID（未平移时零改动返回原 blob）。"""
+    if not blob or orig_tag is None or not tag_offsets:
+        return blob
+    new_pid = (getattr(aw, "class_map", None) or {}).get("stABStructInfo")
+    if new_pid is None:
+        return blob
+    new_tag = 0x8000 | int(new_pid)
+    if new_tag == orig_tag:
+        return blob
+    buf_mut = bytearray(blob)
+    for off in tag_offsets:
+        struct.pack_into("<H", buf_mut, off, new_tag)
+    return bytes(buf_mut)
 
 
 @contextmanager
@@ -189,5 +235,7 @@ def siemens_535_compat():
 __all__ = [
     "SIEMENS_535_DEV_NAME",
     "SIEMENS_535_DRIVER_ID",
+    "capture_st_ab_reloc_meta",
+    "relocate_st_ab_blob",
     "siemens_535_compat",
 ]

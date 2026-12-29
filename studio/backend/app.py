@@ -1714,8 +1714,10 @@ async def api_plc_tags_import(
 
 
 from .routers.knowledge import router as knowledge_router
+from .routers.plc_builder import router as plc_builder_router
 
 app.include_router(knowledge_router)
+app.include_router(plc_builder_router)
 
 
 @app.get("/favicon.ico", include_in_schema=False)

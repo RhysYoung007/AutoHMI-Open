@@ -53,7 +53,7 @@ def test_p3_mcp_stdio_end_to_end() -> None:
 
     assert by_id[1]["result"]["serverInfo"]["name"] == "weinview-studio-mcp"
     tools = by_id[2]["result"]["tools"]
-    assert len(tools) == 13
+    assert len(tools) == 16
     assert {t["name"] for t in tools} == {
         "inspect_project",
         "import_whmi2",
@@ -68,10 +68,13 @@ def test_p3_mcp_stdio_end_to_end() -> None:
         "plc_hmi_cross_check",
         "model_capabilities",
         "build_hmi_from_plc",
+        "build_plc_project",
+        "build_subsystems_project",
+        "validate_macro_plc",
     }
 
     drivers_payload = json.loads(by_id[3]["result"]["content"][0]["text"])
-    assert drivers_payload["ok"] is True and drivers_payload["count"] >= 13
+    assert drivers_payload["ok"] is True and drivers_payload["count"] >= 34
 
     addr_payload = json.loads(by_id[4]["result"]["content"][0]["text"])
     assert addr_payload["ok"] is True

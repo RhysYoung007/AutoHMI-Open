@@ -15,6 +15,11 @@ from typing import Any
 
 from . import container
 from .datalog_codec import parse_datalogs, read_widget_datalog_index
+from .ebpro_advanced_codec import (
+    extract_index_register_usage,
+    parse_global_plc_controls_and_transfers,
+    parse_uac_accounts,
+)
 from .event_log_codec import parse_alarms
 from .macro_codec import parse_macros
 from .picture_library import PictureLibraryResult, extract_picture_library
@@ -761,6 +766,19 @@ def read_weintek_archive(path: str | Path) -> dict[str, Any]:
 
     total_controls = sum(len(w["objects"]) for w in biz_windows)
     dev_tag_info = parse_devices_and_tags(cf.stream, cf.info.archive_version, control_count=total_controls)
+    uac_info = parse_uac_accounts(cf.stream)
+    idx_reg_info = extract_index_register_usage(biz_windows, macros)
+    w3_off = 0
+    if layout is not None:
+        w3_slot = layout.windows.get(3) or layout.windows.get(4)
+        if w3_slot is not None:
+            w3_off = int(w3_slot.start_offset)
+    global_ctrl_info = parse_global_plc_controls_and_transfers(
+        sys_windows,
+        stream=cf.stream,
+        archive_version=cf.info.archive_version,
+        w3_offset=w3_off,
+    )
 
     return {
         "format": "whmi/2",
@@ -789,6 +807,9 @@ def read_weintek_archive(path: str | Path) -> dict[str, Any]:
             "js_scripts": js_scripts,
             "recipes": recipes,
             "strings": strings,
+            "uac_accounts": uac_info,
+            "index_registers": idx_reg_info,
+            "global_controls": global_ctrl_info,
             "operation_log_enabled": dev_tag_info["operation_log_enabled"],
             "pictures_index": {
                 "group_count": len(pic_lib.picture_groups) if pic_lib is not None else 0,

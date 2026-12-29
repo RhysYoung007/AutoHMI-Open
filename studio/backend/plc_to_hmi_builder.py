@@ -383,6 +383,12 @@ def build_hmi_from_plc(
                 bucket = _classify_bucket(s_dt, False)
                 entry = {"addr": sname, "data_type": s_dt.upper(), "bucket": bucket}
                 sym_lookup[_norm_tag(sname)] = entry
+                if sname.startswith("VAR://"):
+                    sym_lookup.setdefault(_norm_tag(sname[6:]), entry)
+                if sname.startswith("Program:") and "." in sname:
+                    sym_lookup.setdefault(_norm_tag(sname.split(".", 1)[1]), entry)
+                if sleaf and sleaf != sname:
+                    sym_lookup.setdefault(_norm_tag(sleaf), entry)
 
         for w in seed_sc.get("windows") or []:
             for o in w.get("objects") or []:
@@ -763,3 +769,194 @@ def build_hmi_from_plc(
         rp.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
         report["report_path"] = str(rp)
     return report
+
+
+def build_hmi_from_symbolic_seed(
+    seed_cmtp: str | Path,
+    out_path: str | Path,
+    *,
+    max_tags_per_page: int = 8,
+    max_pages: int = 2,
+) -> dict[str, Any]:
+    """直接基于任意含已导入符号表的 5 大符号型种子工程 (535/627/277/445/121)，安全生成 W20+ 监控页并做落盘回读校验。"""
+    import subprocess
+    from .plugins.weintek_ebpro import SUPEREBPRO_PY
+
+    seed_p = Path(seed_cmtp).resolve()
+    dst_p = Path(out_path).resolve()
+    if not seed_p.is_file():
+        raise FileNotFoundError(f"seed_cmtp 不存在: {seed_p}")
+
+    seed_raw = seed_p.read_bytes()
+    seed_sha256 = hashlib.sha256(seed_raw).hexdigest()
+    seed_arch = read_weintek_archive(seed_p)
+    seed_sc = seed_arch.get("scene") or {}
+    devs = seed_sc.get("devices") or []
+    sym_dev = next((d for d in devs if int(d.get("driver_id") or -1) in SYMBOLIC_DRIVER_IDS), None)
+    if sym_dev is None:
+        raise ValueError(f"SEED_NO_SYMBOLIC_DRIVER: {seed_p.name} 未检测到 5 大符号型驱动 (535/627/277/445/121)")
+
+    driver_id = int(sym_dev["driver_id"])
+    dev_label = str(sym_dev.get("name") or f"PLC_{driver_id}")
+    cf = container.unpack_bytes(seed_raw)
+    seed_layout = parse_project_layout(cf.stream, cf.info.archive_version)
+
+    win_w = int(seed_layout.screen_w or 1024)
+    win_h = int(seed_layout.screen_h or 600)
+    for sw in seed_sc.get("windows") or []:
+        if int(sw.get("id") or 0) == 10:
+            bg_obj = next((o for o in (sw.get("objects") or []) if int(o.get("part_type") or 0) == 45), None)
+            if bg_obj and int(bg_obj.get("w") or 0) >= 320 and int(bg_obj.get("h") or 0) >= 240:
+                win_w, win_h = int(bg_obj["w"]), int(bg_obj["h"])
+            break
+
+    # 优先采集种子中已验证的标量符号（结合 W10 已绑地址 + 端口符号表）
+    candidates: list[dict[str, Any]] = []
+    seen_addr: set[str] = set()
+    for w in seed_sc.get("windows") or []:
+        for o in w.get("objects") or []:
+            od = str(o.get("device") or "").strip()
+            oa = str(o.get("address") or "").strip()
+            if not oa or not od or od.lower() == "local hmi":
+                continue
+            if driver_id == 535 and (not oa.startswith("PLC.") or '"' in oa):
+                continue
+            k = _norm_tag(oa)
+            if k in seen_addr:
+                continue
+            pt_i = int(o.get("part_type") or 0)
+            if pt_i in (23, 25, 27):
+                bk, dt = "bit", "BOOL"
+            elif pt_i in (29, 26, 28):
+                bk, dt = "number", "INT"
+            elif pt_i in (31, 32):
+                bk, dt = "string", "STRING"
+            else:
+                continue
+            seen_addr.add(k)
+            candidates.append({"tag": oa, "is_bit": bk == "bit", "bucket": bk, "data_type": dt})
+
+    for st in seed_sc.get("symbolic_tags") or []:
+        addr = str(st.get("ebpro_address") or st.get("name") or "").strip() if driver_id == 535 else str(st.get("name") or "").strip()
+        if not addr or '"' in addr or "[" in addr:
+            continue
+        if driver_id == 535 and not addr.startswith("PLC."):
+            continue
+        # 过滤 277 内部数组符号（ab*/ai* 无下标）与 445/121 含特殊字符或结构体名
+        if driver_id == 277:
+            leaf = addr.rsplit(".", 1)[-1]
+            if leaf.startswith(("ab", "ai", "ar", "as")):
+                continue
+            bk = "bit" if leaf.startswith(("b", "x", "is", "en")) else "number"
+            dt = "BOOL" if bk == "bit" else ("REAL" if leaf.startswith(("r", "f")) else "INT")
+        elif driver_id == 445:
+            if not addr.startswith("VAR://"):
+                continue
+            if "Arr" in addr or "Struct" in addr:
+                continue
+            bk = "bit" if ("." in addr or any(x in addr.lower() for x in ("alarm", "flag", "bit", "en", "run"))) else "number"
+            dt = "BOOL" if bk == "bit" else "DINT"
+        elif driver_id == 121:
+            s_dt = str(st.get("data_type") or "").strip().upper()
+            if "[" in s_dt or s_dt in ("MESSAGE", "STRING", "") or any(addr.endswith(suf) for suf in (".DATA",)):
+                continue
+            if s_dt == "BOOL":
+                bk, dt = "bit", "BOOL"
+            elif s_dt in ("SINT", "INT", "DINT", "LINT", "USINT", "UINT", "UDINT", "WORD", "DWORD", "REAL"):
+                bk, dt = "number", s_dt
+            else:
+                continue
+        else:
+            s_dt = str(st.get("data_type") or "").upper()
+            if s_dt in ("BOOL", "BIT"):
+                bk, dt = "bit", "BOOL"
+            elif s_dt in ("INT", "UINT", "WORD", "DINT", "UDINT", "REAL"):
+                bk, dt = "number", s_dt
+            else:
+                continue
+        k = _norm_tag(addr)
+        if k in seen_addr:
+            continue
+        seen_addr.add(k)
+        candidates.append({"tag": addr, "is_bit": bk == "bit", "bucket": bk, "data_type": dt})
+
+    if not candidates:
+        raise ValueError(f"SEED_NO_SCALAR_SYMBOLS: {seed_p.name} 未提取到可用标量符号")
+
+    per_page = max(1, min(int(max_tags_per_page), 6 if win_h <= 640 else 8))
+    page_payloads: list[dict[str, Any]] = []
+    created_slots: list[int] = []
+    next_slot = 20
+    for idx in range(0, min(len(candidates), per_page * max_pages), per_page):
+        while next_slot in seed_layout.windows or next_slot in created_slots:
+            next_slot += 1
+        page_payloads.append(
+            {
+                "slot_id": next_slot,
+                "title": f"WVS_SYM{driver_id}_P{len(created_slots) + 1}",
+                "widgets": candidates[idx : idx + per_page],
+            }
+        )
+        created_slots.append(next_slot)
+        next_slot += 1
+
+    dst_p = dst_p.with_suffix(seed_p.suffix.lower())
+    worker_script = Path(__file__).resolve().parent / "weintek_codec" / "emtp_w20_worker.py"
+    wproc = subprocess.run(
+        [str(SUPEREBPRO_PY), str(worker_script)],
+        input=json.dumps(
+            {
+                "seed_path": str(seed_p),
+                "out_path": str(dst_p),
+                "driver_id": driver_id,
+                "brand_label": f"{dev_label} (did={driver_id})",
+                "pages": page_payloads,
+            },
+            ensure_ascii=False,
+        ),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=120,
+    )
+    if wproc.returncode != 0:
+        raise RuntimeError(f"emtp_w20_worker 失败: {(wproc.stderr or wproc.stdout).strip()[-800:]}")
+    wmeta = json.loads(wproc.stdout.strip().splitlines()[-1])
+
+    out_raw = dst_p.read_bytes()
+    out_cf = container.unpack_bytes(out_raw)
+    out_arch = read_weintek_archive(dst_p)
+    out_sc = out_arch.get("scene") or {}
+    out_wids = [int(w["id"]) for w in (out_sc.get("windows") or [])]
+    new_widgets = [
+        {"win": int(w["id"]), "device": o.get("device"), "address": o.get("address"), "part_type": o.get("part_type")}
+        for w in (out_sc.get("windows") or [])
+        if int(w["id"]) in (wmeta.get("created") or [])
+        for o in (w.get("objects") or [])
+        if str(o.get("device") or "").strip().lower() not in ("", "local hmi")
+    ]
+    # 当种子前置业务窗含自定义 JS/非标准尾导致 window_slots 截断后续窗号时，直接核验落盘明文流中 W20 标题与新控件标签串
+    disk_stream_verified = False
+    if not new_widgets and wmeta.get("created"):
+        expected_title = f"WVS_SYM{driver_id}_P1".encode("utf-16-le")
+        placed_tags = [str(w["tag"]) for pg in page_payloads for w in pg.get("widgets") or []]
+        hits_in_stream = [t for t in placed_tags if t.encode("utf-16-le") in out_cf.stream]
+        if expected_title in out_cf.stream and hits_in_stream:
+            disk_stream_verified = True
+            new_widgets = [
+                {"win": int(wmeta["created"][0]), "device": dev_label, "address": t, "part_type": None}
+                for t in hits_in_stream
+            ]
+    return {
+        "ok": bool(wmeta.get("created")) and bool(new_widgets) and hashlib.sha256(out_raw).hexdigest() != seed_sha256,
+        "output_path": str(dst_p),
+        "file_bytes": len(out_raw),
+        "driver_id": driver_id,
+        "device_name": dev_label,
+        "created_window_ids": wmeta.get("created") or [],
+        "actual_window_ids": out_wids,
+        "new_widget_count": len(new_widgets),
+        "disk_stream_verified": disk_stream_verified,
+        "sample_widgets": new_widgets[:6],
+    }

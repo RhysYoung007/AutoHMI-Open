@@ -141,8 +141,10 @@ def parse_codesys_symbol_xml(path: str | Path, *, max_expand: int = 5000) -> dic
         type_attr = str(node.attrib.get("type") or "").strip()
         acc_raw = str(node.attrib.get("access") or "ReadWrite")
         acc = "RO" if acc_raw == "Read" else "RW"
+        cmt_el = next((ch for ch in node if _strip_ns(ch.tag) == "Comment"), None)
+        cmt = (cmt_el.text or "").strip() if cmt_el is not None else ""
         if type_attr:
-            _expand_type(cur, type_attr, "", acc, "")
+            _expand_type(cur, type_attr, "", acc, cmt)
             return
         for ch in node:
             if _strip_ns(ch.tag) == "Node":

@@ -5,7 +5,6 @@ from __future__ import annotations
 import ctypes
 from ctypes import wintypes
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -216,7 +215,7 @@ def _discover_ebpro_installs() -> tuple[list[dict[str, str]], list[dict[str, str
     except Exception:
         nb = None
 
-    def _try_add_dir(d: Path) -> None:
+    def _register_dir(d: Path) -> None:
         if not d.is_dir():
             return
         exe = d / "EasyBuilder Pro.exe"
@@ -230,36 +229,45 @@ def _discover_ebpro_installs() -> tuple[list[dict[str, str]], list[dict[str, str
         installs.append(
             {
                 "dir_name": d.name,
-                "install_dir": str(d),
-                "exe_path": str(exe),
+                "install_dir": str(d.resolve()),
+                "exe_path": str(exe.resolve()),
                 "pe_file_version": nb.read_pe_file_version(str(exe)) if nb is not None else "",
                 "build_version": m.group(1) if m else "",
             }
         )
 
-    env_eb = os.environ.get("WEINVIEW_EBPRO_DIR", "").strip()
-    if env_eb:
-        p_env = Path(env_eb)
-        _try_add_dir(p_env)
-        if p_env.is_dir():
-            for child in sorted(p_env.iterdir()):
-                if child.is_dir() and "ebpro" in child.name.lower():
-                    _try_add_dir(child)
+    import os as _os
 
+    env_eb = _os.environ.get("WEINVIEW_EBPRO_DIR", "").strip()
+    if env_eb:
+        _register_dir(Path(env_eb))
+
+    # 1) 优先从 Uninstall 注册表 InstallLocation 及其同级 EBpro* 目录发现（零硬编码）
     for clue in registry_clues:
         loc = str(clue.get("install_location") or "").strip()
-        if loc:
-            _try_add_dir(Path(loc))
+        if not loc:
+            continue
+        p_loc = Path(loc)
+        _register_dir(p_loc)
+        if p_loc.parent.is_dir():
+            try:
+                for sib in sorted(p_loc.parent.iterdir()):
+                    if sib.is_dir() and "ebpro" in sib.name.lower():
+                        _register_dir(sib)
+            except OSError:
+                pass
 
-    for root_cand in (Path("C:\\"), Path(r"C:\Program Files"), Path(r"C:\Program Files (x86)"), Path("D:\\")):
-        if not root_cand.is_dir():
-            continue
-        try:
-            for d in sorted(root_cand.iterdir()):
-                if d.is_dir() and "ebpro" in d.name.lower():
-                    _try_add_dir(d)
-        except OSError:
-            continue
+    # 2) 扫描 Windows 常见标准安装路径
+    for cand in (Path(r"C:\EBpro"), Path(r"C:\Program Files\EBpro"), Path(r"C:\Program Files (x86)\EBpro")):
+        _register_dir(cand)
+    for drive in (Path("C:\\"), Path("D:\\")):
+        if drive.is_dir():
+            try:
+                for sub in sorted(drive.iterdir()):
+                    if sub.is_dir() and "ebpro" in sub.name.lower():
+                        _register_dir(sub)
+            except OSError:
+                pass
 
     return registry_clues, installs
 
@@ -1128,6 +1136,26 @@ def _map_ir_to_superebpro_spec(ir: dict[str, Any]) -> tuple[dict[str, Any], list
         id_map[orig_id] = new_id
         used_ids.add(new_id)
 
+    # 识别 IR 中已显式配置通讯端点（IP 或串口）的绝对地址/串口 PLC 设备（排除符号型 535/627/277/445/121 与无端点导入占位设备，后者继续严格 Fail-Closed）
+    _SYMBOLIC_DIDS = {121, 277, 445, 535, 627}
+    abs_plc_devs: dict[str, str] = {}
+    for _dev in norm.get("devices") or []:
+        _dname = str(_dev.get("name") or _dev.get("id") or "").strip()
+        if not _dname or _dname.lower() in ("local hmi", "local_hmi", "internal", "local"):
+            continue
+        _did_raw = _dev.get("driver_id")
+        if _did_raw is not None and int(_did_raw) in _SYMBOLIC_DIDS:
+            continue
+        _drv_ref = _did_raw if _did_raw is not None else (_dev.get("driver") or _dev.get("protocol") or "")
+        _spec = _match_plc_driver_spec(str(_drv_ref))
+        if _spec is None or _spec.driver_id == 255 or _spec.driver_id in _SYMBOLIC_DIDS:
+            continue
+        _params = _dev.get("params") if isinstance(_dev.get("params"), dict) else {}
+        _has_ip = bool(str(_dev.get("ip") or _params.get("ip") or "").strip())
+        _has_serial = bool(_dev.get("com_port") or _params.get("com_port") or str(_dev.get("interface") or _params.get("interface") or "").lower() == "serial")
+        if _has_ip or _has_serial or _spec.driver_id == 54:
+            abs_plc_devs[_dname] = _spec.key
+
     for win in exportable:
         orig_id = int(win["id"])
         wid = id_map[orig_id]
@@ -1159,7 +1187,12 @@ def _map_ir_to_superebpro_spec(ir: dict[str, Any]) -> tuple[dict[str, Any], list
             _is_bit_kind = kind in ("bit_switch", "bit_lamp", "toggle_switch", "set_bit")
             _a_up = addr.upper().replace(" ", "")
             if is_external_dev or is_symbolic:
-                # V2-Phase3A-Fix Fail-Closed：严禁将外部 PLC 设备或符号标签静默洗成 LB0/LW0！
+                if (not is_symbolic) and (dev_name in abs_plc_devs) and addr:
+                    _ext_ok, _ext_err = _norm_external_plc_addr(addr, abs_plc_devs[dev_name], expect_bit=_is_bit_kind)
+                    if _ext_ok and not _ext_err:
+                        # 已显式配置端点且地址合法的绝对地址/串口 PLC 控件交由 plc_driver_builder 统一装配
+                        continue
+                # V2-Phase3A-Fix Fail-Closed：严禁将未声明/无端点/非法地址或符号型外部 PLC 设备静默洗成 LB0/LW0！
                 if addr and kind in (
                     "numeric_display", "numeric_input", "word_set", "set_word",
                     "multi_state_switch", "bit_switch", "bit_lamp", "toggle_switch", "set_bit",
@@ -2042,6 +2075,104 @@ print(json.dumps(out, ensure_ascii=False))
             emtp_warnings.append("目标为非 cMT (.emtp)，已跳过仅针对 cMT fmt=492 标定的扁平原生直插与换肤修补")
 
         spec, sampling_channels = _map_ir_to_superebpro_spec(export_ir)
+        # V3-R1：将所有外部 PLC 端口、控件与外部子系统分离交由统一 plc_driver_builder 装配，
+        # 彻底根治 superebpro 仅支持 2 驱动 + 仅支持 LW/LB 导致的 10 款 PLC 驱动崩溃问题。
+        _ext_plc_payload: dict[str, Any] = {"ports": [], "widgets": [], "alarms": [], "datalogs": [], "tags": []}
+        _ext_port_names: set[str] = set()
+        for _d in export_ir.get("devices") or []:
+            _dn = str(_d.get("name") or _d.get("id") or "").strip()
+            _drv = _d.get("driver_id") if _d.get("driver_id") is not None else (_d.get("driver") or _d.get("protocol") or "")
+            if not _dn or _dn.lower() in ("local hmi", "local_hmi", "internal", "local") or str(_drv).strip().lower() in ("", "internal", "local_hmi"):
+                continue
+            _sp_drv = _match_plc_driver_spec(str(_drv))
+            if _sp_drv is None or _sp_drv.driver_id == 255:
+                continue
+            _params = _d.get("params") if isinstance(_d.get("params"), dict) else {}
+            _iface = str(_d.get("interface") or _params.get("interface") or _sp_drv.interface).strip().lower()
+            _ip_val = str(_d.get("ip") or _params.get("ip") or ("127.0.0.1" if _sp_drv.driver_id == 54 else "")).strip()
+            _com_val = _d.get("com_port") or _params.get("com_port")
+            if _iface == "ethernet" and not _ip_val:
+                continue
+            if _iface == "serial" and not _com_val and str(_d.get("interface") or _params.get("interface") or "").lower() != "serial":
+                continue
+            _p_item: dict[str, Any] = {
+                "name": _dn,
+                "driver": _sp_drv.key,
+                "driver_id": _sp_drv.driver_id,
+                "interface": _iface,
+                "station": int(_d.get("station_no", _d.get("station", _params.get("station", _sp_drv.default_station)))),
+            }
+            if _iface == "ethernet":
+                _p_item["ip"] = _ip_val
+                _p_item["port"] = int(_d.get("port") or _params.get("port") or _sp_drv.default_port or 502)
+            else:
+                _p_item["com_port"] = int(_com_val or 1)
+                _p_item["baud_rate"] = int(_d.get("baud_rate") or _params.get("baud_rate") or 9600)
+                _p_item["data_bits"] = int(_d.get("data_bits") or _params.get("data_bits") or 8)
+                _p_item["stop_bits"] = int(_d.get("stop_bits") or _params.get("stop_bits") or 1)
+                _p_item["parity"] = str(_d.get("parity") or _params.get("parity") or "none")
+                _p_item["serial_mode"] = str(_d.get("serial_mode") or _params.get("serial_mode") or _sp_drv.serial_mode)
+            if _dn not in _ext_port_names:
+                _ext_plc_payload["ports"].append(_p_item)
+                _ext_port_names.add(_dn)
+
+        if _ext_port_names:
+            # 映射业务窗 ID 与 _map_ir_to_superebpro_spec 保持一致
+            _exp_wins = [w for w in export_ir.get("windows") or [] if w.get("window_group") != "system"]
+            _exp_wins.sort(key=lambda w: (0 if w.get("window_group", "normal") == "normal" else 1, int(w["id"])))
+            _wid_map: dict[int, int] = {}
+            _used_wids: set[int] = set()
+            _nw = 10
+            for _w in _exp_wins:
+                _oid = int(_w["id"])
+                if 10 <= _oid <= 49 and _oid not in _used_wids:
+                    _nid = _oid
+                else:
+                    while _nw in _used_wids:
+                        _nw += 1
+                    _nid = _nw
+                _wid_map[_oid] = _nid
+                _used_wids.add(_nid)
+            for _w in _exp_wins:
+                _mapped_w = _wid_map[int(_w["id"])]
+                for _wg in _w.get("widgets") or []:
+                    if _wg.get("hidden"):
+                        continue
+                    _pr = _wg.get("props") or {}
+                    _dv = str(_wg.get("device") or (_wg.get("binding") or {}).get("device") or _pr.get("device") or "").strip()
+                    _ad = str(_wg.get("address") or "").strip()
+                    if _dv in _ext_port_names and _ad:
+                        _ext_plc_payload["widgets"].append(
+                            {
+                                "window_id": _mapped_w,
+                                "kind": str(_wg.get("kind") or "numeric_display"),
+                                "device": _dv,
+                                "address": _ad,
+                                "rect": [int(v) for v in (_wg.get("rect") or [40, 80, 220, 130])[:4]],
+                                "label": str(_pr.get("label") or _pr.get("off_text") or _wg.get("id") or _ad),
+                                "data_format": int(_pr.get("data_format", 0)),
+                                "int_digits": int(_pr.get("int_digits", 5)),
+                                "frac_digits": int(_pr.get("frac_digits", 0)),
+                            }
+                        )
+            _raw_sub = spec.get("subsystems") or {}
+            # 抽离全部 ports 以及含外部 device 的 tags/alarms/datalogs，避免 superebpro 崩溃
+            if _raw_sub.get("ports"):
+                _raw_sub["ports"] = []
+            for _k_sub in ("tags", "alarms", "datalogs"):
+                _kept_sub: list[dict[str, Any]] = []
+                for _item in _raw_sub.get(_k_sub) or []:
+                    _idev = str(_item.get("device") or "").strip()
+                    if _idev and _idev in _ext_port_names:
+                        _ext_plc_payload[_k_sub].append(_item)
+                    elif _idev and _idev.lower() != "local hmi":
+                        _ext_plc_payload[_k_sub].append(_item)
+                    else:
+                        _kept_sub.append(_item)
+                _raw_sub[_k_sub] = _kept_sub
+            if not any(_raw_sub.values()):
+                spec.pop("subsystems", None)
+
         if len(spec.get("pages") or []) > 40:
             total_pg = len(spec["pages"])
             su_wid = int(spec.get("startup_window", 10))
@@ -2092,6 +2223,21 @@ print(json.dumps(out, ensure_ascii=False))
             raise RuntimeError(f"离线导出 .cmtp 失败: {(proc.stderr or proc.stdout).strip()[-600:]}")
 
         payload = json.loads(proc.stdout.strip().splitlines()[-1])
+        # V3-R1：将分离出的全品牌/多 PLC/串口端口、控件及外部 PLC 子系统经统一 plc_driver_builder 写入 .cmtp 并落盘回读验真
+        plc_driver_overlay: dict[str, Any] = {"applied": False}
+        if any(_ext_plc_payload.values()):
+            from ..weintek_codec.plc_driver_builder import apply_plc_drivers_to_project
+
+            tmp_plc = dst.with_name(f".{dst.stem}.plc_drv.cmtp")
+            plc_driver_overlay = apply_plc_drivers_to_project(
+                dst,
+                tmp_plc,
+                _ext_plc_payload,
+                verify_readback=True,
+            )
+            plc_driver_overlay["applied"] = True
+            if tmp_plc.is_file():
+                tmp_plc.replace(dst)
         # P7-D v16.2：一次 EmtpDocument.load() 批量将所有窗口的已通关扁平真原生控件（alarm/event/trend/recipe）按精确 rect 离线直插进 .cmtp
         direct_insert_results: list[dict[str, Any]] = []
         try:
@@ -2248,11 +2394,11 @@ print(json.dumps(out, ensure_ascii=False))
         scan_win = (payload["scan"].get("windows") or [{}])[0]
         scan_sub = payload["scan"].get("subsystems") or {}
         sub_summary = {
-            "ports": len(scan_sub.get("ports") or []) if isinstance(scan_sub.get("ports"), list) else int(scan_sub.get("ports") or 0),
-            "tags": int(scan_sub.get("tags") or 0) if not isinstance(scan_sub.get("tags"), list) else len(scan_sub["tags"]),
+            "ports": (len(scan_sub.get("ports") or []) if isinstance(scan_sub.get("ports"), list) else int(scan_sub.get("ports") or 0)) + len(plc_driver_overlay.get("ports_added") or []),
+            "tags": (int(scan_sub.get("tags") or 0) if not isinstance(scan_sub.get("tags"), list) else len(scan_sub["tags"])) + int(plc_driver_overlay.get("tags_added") or 0),
             "labels": int(scan_sub.get("labels") or 0) if not isinstance(scan_sub.get("labels"), list) else len(scan_sub["labels"]),
-            "alarms": int(scan_sub.get("alarms") or 0) if not isinstance(scan_sub.get("alarms"), list) else len(scan_sub["alarms"]),
-            "datalogs": int(scan_sub.get("datalogs") or 0) if not isinstance(scan_sub.get("datalogs"), list) else len(scan_sub["datalogs"]),
+            "alarms": (int(scan_sub.get("alarms") or 0) if not isinstance(scan_sub.get("alarms"), list) else len(scan_sub["alarms"])) + int(plc_driver_overlay.get("alarms_added") or 0),
+            "datalogs": (int(scan_sub.get("datalogs") or 0) if not isinstance(scan_sub.get("datalogs"), list) else len(scan_sub["datalogs"])) + int(plc_driver_overlay.get("datalogs_added") or 0),
             "recipes": int(scan_sub.get("recipes") or 0) if not isinstance(scan_sub.get("recipes"), list) else len(scan_sub["recipes"]),
             "macros": len(scan_sub.get("macros") or []) if isinstance(scan_sub.get("macros"), list) else int(scan_sub.get("macros") or 0),
         }
@@ -2269,13 +2415,14 @@ print(json.dumps(out, ensure_ascii=False))
             "sampling_channels": sampling_channels,
             "subsystems_summary": sub_summary,
             "subsystem_warnings": sub_warnings,
+            "plc_driver_overlay": plc_driver_overlay,
             "widget_export_report": widget_report,
             "flat_direct_insert": direct_insert_results,
             "flat_direct_insert_count": inserted_total,
             "flat_skin_patch": reskin_info,
             "flat_profiles_loaded": loaded_profiles,
             "readback_window_title": scan_win.get("title"),
-            "readback_object_count": len(scan_win.get("objects") or []) + inserted_total,
+            "readback_object_count": len(scan_win.get("objects") or []) + inserted_total + int(plc_driver_overlay.get("widgets_added") or 0),
             "full_parser_roundtrip_exact": payload["gen"].get("full_parser_roundtrip_exact"),
         }
 

@@ -164,6 +164,63 @@ def _find_free_nav_rect(win: Any, win_w: int, win_h: int) -> tuple[int, int, int
     return candidates[0]
 
 
+def _synthesize_symbolic_widget(
+    bucket: str,
+    tag: str,
+    rect: list[int],
+    driver_id: int,
+    dev_name: str,
+    short_text: str,
+    dtype: str,
+    CPartObject: Any,
+    Address: Any,
+) -> Any:
+    """当种子工程的 W10 尚未放置任何该类型外部 PLC 控件母本时，按 EBPro 497 真值符号 reg_type 合成真控件。"""
+    dt_up = str(dtype or "").upper()
+    if driver_id == 277:
+        # CODESYS V3 (277) 实证 reg_type: BOOL=0xC1(193), INT/UINT/WORD=0xC3(195), REAL=0xCA(202), DINT=0xC4(196)
+        if bucket == "bit":
+            reg_t = 0xC1
+        elif "REAL" in dt_up or "FLOAT" in dt_up:
+            reg_t = 0xCA
+        elif any(k in dt_up for k in ("DINT", "UDINT", "DWORD")):
+            reg_t = 0xC4
+        else:
+            reg_t = 0xC3
+    elif driver_id == 445:
+        reg_t = 0xC1 if bucket == "bit" else 0xC4
+    elif driver_id == 121:
+        reg_t = 0xC1 if bucket == "bit" else 0xC4
+    elif driver_id == 627:
+        reg_t = 0xC1 if bucket == "bit" else 0xC3
+    else:
+        reg_t = 0xC1 if bucket == "bit" else 0x0B
+
+    addr_obj = Address(device=dev_name, reg_type=reg_t, address=str(tag), data_width=1 if bucket == "bit" else 2)
+    r4 = tuple(int(v) for v in rect[:4])
+    if bucket == "bit":
+        obj = CPartObject.make_bit_switch(
+            addr_obj,
+            r4,
+            style=3,
+            off_text=f"{short_text[:10]} 关" if short_text else "OFF",
+            on_text=f"{short_text[:10]} 开" if short_text else "ON",
+            font_name="Droid Sans Fallback",
+            font_size=12,
+        )
+    else:
+        obj = CPartObject.make_numeric_display(
+            addr_obj,
+            r4,
+            data_format=6 if "REAL" in dt_up else 0,
+            int_digits=5,
+            frac_digits=2 if "REAL" in dt_up else 0,
+            font_name="Droid Sans Fallback",
+            font_size=14,
+        )
+    return obj
+
+
 def main() -> None:
     req = json.loads(sys.stdin.read())
     seed_path = str(req["seed_path"])
@@ -172,11 +229,14 @@ def main() -> None:
     brand_label = str(req.get("brand_label") or f"PLC(did={driver_id})")
     pages: list[dict[str, Any]] = list(req["pages"])
 
-    from emtp_toolkit import EmtpDocument
+    from emtp_toolkit import Address, EmtpDocument
     from emtp_toolkit.objects import CPartObject, rgb
 
     with _compat_for_driver(driver_id):
         doc = EmtpDocument.load(seed_path)
+        ext_port = next((p for p in doc.ports if int(getattr(p, "driver_id", -1)) == driver_id), None)
+        ext_dev_name = str(getattr(ext_port, "device_name", "") or "").strip() if ext_port is not None else ""
+
         src_win = None
         for wid in sorted(doc.windows.keys()):
             if not (10 <= int(wid) < 50):
@@ -185,8 +245,10 @@ def main() -> None:
             if any(_primary_ext_slot(o) is not None for o in cand.all_objects):
                 src_win = cand
                 break
+        if src_win is None and 10 in doc.windows and ext_dev_name:
+            src_win = doc.windows[10]
         if src_win is None:
-            raise RuntimeError("种子工程业务窗中未找到含外部 PLC 绑定的母本窗口")
+            raise RuntimeError("种子工程业务窗中未找到含外部 PLC 绑定的母本窗口或目标驱动端口")
 
         bg_proto = next((o for o in src_win.all_objects if getattr(o, "part_type", None) == 45), None)
         # 真实画布尺寸优先取 W10 背景矩形 / 窗口宽高（绝不被头部 1024x768 误导）
@@ -206,6 +268,8 @@ def main() -> None:
                 sl = _primary_ext_slot(o)
                 if sl is None:
                     continue
+                if not ext_dev_name:
+                    ext_dev_name = str(getattr(sl, "device_name", "") or "").strip()
                 pt = getattr(o, "part_type", None)
                 if pt in (23, 25, 27):
                     protos["bit"].append(o)
@@ -214,8 +278,8 @@ def main() -> None:
                 elif pt in (31, 32):
                     protos["string"].append(o)
 
-        if not any(protos.values()):
-            raise RuntimeError("种子工程中未找到任何外部 PLC 控件母本")
+        if not any(protos.values()) and not ext_dev_name:
+            raise RuntimeError("种子工程中未找到任何外部 PLC 控件母本或目标驱动端口")
 
         created: list[int] = []
         skipped_type_mismatch: list[dict[str, str]] = []
@@ -264,6 +328,7 @@ def main() -> None:
                 CPartObject.make_text(
                     hdr_text,
                     (margin_x, 12, win_w - 480 if win_w >= 1400 else win_w - 172, hdr_h - 8),
+                    font_name="Droid Sans Fallback",
                     font_size=15 if win_h <= 640 else 18,
                     text_color=rgb(15, 23, 42),
                     align=0,
@@ -278,6 +343,7 @@ def main() -> None:
                     label=f"返回 W{src_wid}",
                     bg_color=rgb(51, 65, 85),
                     text_color=rgb(255, 255, 255),
+                    font_name="Droid Sans Fallback",
                     font_size=13,
                 )
             )
@@ -290,6 +356,7 @@ def main() -> None:
                         label=f"下一页 W{nxt_wid}",
                         bg_color=rgb(37, 99, 235),
                         text_color=rgb(255, 255, 255),
+                        font_name="Droid Sans Fallback",
                         font_size=13,
                     )
                 )
@@ -303,18 +370,20 @@ def main() -> None:
                         label=f"上一页 W{prv_wid}",
                         bg_color=rgb(37, 99, 235),
                         text_color=rgb(255, 255, 255),
+                        font_name="Droid Sans Fallback",
                         font_size=13,
                     )
                 )
 
-            # 2. 按严格类型分桶克隆 PLC 控件 + 旁置可读名称/类型标签
+            # 2. 按严格类型分桶克隆 PLC 控件 + 旁置可读名称/类型标签（缺该桶母本且为 277/445/121/627 时安全合成真控件）
             placed = 0
             for sp in specs:
                 tag = str(sp["tag"])
                 bucket = str(sp.get("bucket") or ("bit" if sp.get("is_bit", True) else "number"))
                 dtype = str(sp.get("data_type") or bucket.upper())
                 proto = _pick_prototype(bucket, tag, driver_id, protos)
-                if proto is None:
+                can_synth = (proto is None) and bool(ext_dev_name) and (driver_id in (277, 445, 121, 627)) and (bucket in ("bit", "number"))
+                if proto is None and not can_synth:
                     skipped_type_mismatch.append({"tag": tag, "bucket": bucket, "data_type": dtype})
                     continue
 
@@ -332,6 +401,7 @@ def main() -> None:
                     CPartObject.make_text(
                         f"{s_lbl}  [{dtype}]",
                         (x1, y_lbl, x1 + cell_w - 1, y_lbl + lbl_h - 1),
+                        font_name="Droid Sans Fallback",
                         font_size=12 if win_h <= 640 else 14,
                         text_color=rgb(15, 23, 42),
                         bg_color=rgb(226, 232, 240),
@@ -342,16 +412,31 @@ def main() -> None:
                 ctrl_w = min(220, cell_w - 1) if bucket == "bit" else (cell_w - 1)
                 ctrl_rect = [x1, y_ctrl, x1 + ctrl_w, y_ctrl + ctrl_h - 1]
                 placed += 1
-                target_lyr.objects.append(
-                    _clone_and_rebind(
-                        proto,
-                        tag,
-                        ctrl_rect,
-                        placed,
-                        short_text=_short_label(tag, max_len=12),
-                        bucket=bucket,
+                if proto is not None:
+                    target_lyr.objects.append(
+                        _clone_and_rebind(
+                            proto,
+                            tag,
+                            ctrl_rect,
+                            placed,
+                            short_text=_short_label(tag, max_len=12),
+                            bucket=bucket,
+                        )
                     )
-                )
+                else:
+                    target_lyr.objects.append(
+                        _synthesize_symbolic_widget(
+                            bucket,
+                            tag,
+                            ctrl_rect,
+                            driver_id,
+                            ext_dev_name,
+                            _short_label(tag, max_len=12),
+                            dtype,
+                            CPartObject,
+                            Address,
+                        )
+                    )
 
             if placed > 0:
                 doc.windows[slot_id] = new_win
@@ -368,6 +453,7 @@ def main() -> None:
                     label=f"进入 W{created[0]} 监控页",
                     bg_color=rgb(37, 99, 235),
                     text_color=rgb(255, 255, 255),
+                    font_name="Droid Sans Fallback",
                     font_size=14,
                     bold=True,
                 )

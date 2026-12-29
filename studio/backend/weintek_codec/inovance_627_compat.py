@@ -10,6 +10,8 @@ from __future__ import annotations
 from contextlib import contextmanager
 from types import MethodType
 
+from .siemens_535_compat import capture_st_ab_reloc_meta, relocate_st_ab_blob
+
 INOVANCE_627_DRIVER_ID = 627
 INOVANCE_627_DEV_NAME = "Inovance Easy Tag (Ethernet)"
 _UTC_SIG = "(UTC".encode("utf-16le")
@@ -40,8 +42,10 @@ def inovance_627_compat():
             raw_start = sym_start - 2
             utc_back = 15 if buf[utc_idx - 12 : utc_idx - 8] == b"\xff\xfe\xff\x00" else 7
             sym_end = utc_idx - utc_back
-            obj._compat_inovance_627_blob = bytes(buf[raw_start:sym_end])
+            blob = bytes(buf[raw_start:sym_end])
+            obj._compat_inovance_627_blob = blob
             obj._compat_inovance_627_tail = bytes(buf[sym_end : sym_end + 2])
+            obj._compat_inovance_627_orig_tag, obj._compat_inovance_627_tag_offsets = capture_st_ab_reloc_meta(ar, blob)
             obj.data_blocks = []
             ar.pos = sym_end + 2
             obj.serialize_to = MethodType(_write_port, obj)
@@ -59,7 +63,13 @@ def inovance_627_compat():
         if bytes(ar._buf[-2:]) != b"\x00\x00":
             raise CArchiveError("Unexpected Inovance 627 port serializer tail")
         del ar._buf[-2:]
-        ar.write_bytes(blob)
+        out_blob = relocate_st_ab_blob(
+            ar,
+            blob,
+            getattr(obj, "_compat_inovance_627_orig_tag", None),
+            getattr(obj, "_compat_inovance_627_tag_offsets", None),
+        )
+        ar.write_bytes(out_blob)
         ar.write_bytes(getattr(obj, "_compat_inovance_627_tail", b"\x00\x00"))
 
     CPortObject.deserialize_from = _read_port

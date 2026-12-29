@@ -524,6 +524,57 @@ def diagnose_project(ir: dict[str, Any]) -> dict[str, Any]:
     # P8-B: 官方 428 篇 FAQ 提炼静态规则体检
     faq_hits = evaluate_faq_rules(ir)
 
+    # V3-R2/R3: 索引寄存器越界、UAC 重复账户与跨 PLC 宏指令绑定深度审计
+    try:
+        from .weintek_codec.ebpro_advanced_codec import (
+            extract_index_register_usage,
+            validate_macro_plc_bindings,
+        )
+
+        idx_audit = extract_index_register_usage(user_wins, sub.get("macros") or [])
+        for inv in idx_audit.get("invalid_indices") or []:
+            issues.append(
+                {
+                    "severity": "error",
+                    "category": "index_register",
+                    "window_id": inv.get("window_id"),
+                    "widget_id": inv.get("object_id"),
+                    "message": f"控件索引寄存器编号越界 ({inv.get('index_reg')})，威纶通仅支持 Index 0..31 (LW-9200..9260)",
+                    "auto_fixable": False,
+                }
+            )
+        uac_info = sub.get("uac_accounts") or ir.get("uac_accounts") or {}
+        if isinstance(uac_info, dict) and uac_info.get("duplicate_users"):
+            issues.append(
+                {
+                    "severity": "error",
+                    "category": "uac_security",
+                    "window_id": None,
+                    "widget_id": None,
+                    "message": f"UAC 账户表存在重复用户名: {uac_info['duplicate_users']}",
+                    "auto_fixable": False,
+                }
+            )
+        devs = sub.get("devices") or ir.get("devices") or []
+        for mc in sub.get("macros") or []:
+            msrc = str(mc.get("source") or mc.get("code") or "")
+            if not msrc:
+                continue
+            mres = validate_macro_plc_bindings(msrc, devs, macro_name=str(mc.get("name") or ""))
+            for merr in mres.get("errors") or []:
+                issues.append(
+                    {
+                        "severity": "error",
+                        "category": "macro_plc_binding",
+                        "window_id": None,
+                        "widget_id": str(mc.get("name") or ""),
+                        "message": merr.get("message") or "宏跨 PLC 地址绑定错误",
+                        "auto_fixable": False,
+                    }
+                )
+    except Exception:
+        pass
+
     err_n = sum(1 for x in issues if x["severity"] == "error")
     warn_n = sum(1 for x in issues if x["severity"] == "warn")
     info_n = sum(1 for x in issues if x["severity"] == "info")

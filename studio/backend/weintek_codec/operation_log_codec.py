@@ -26,6 +26,14 @@ _MACRO_SLOT_TAIL_0 = b"\xff\xfe\xff\x01\x30\x00"
 _MACRO_SLOT_TAIL_EMPTY = b"\xff\xfe\xff\x00"
 _UTC_SIG = "(UTC".encode("utf-16-le")
 
+_STORAGE_CODE_TO_NAME: dict[int, str] = {
+    0xFF: "hmi_memory",
+    0: "usb1",
+    1: "usb2",
+    2: "sd_card",
+}
+_STORAGE_NAME_TO_CODE: dict[str, int] = {v: k for k, v in _STORAGE_CODE_TO_NAME.items()}
+
 OPLOG_CALIBRATION_META: dict[str, Any] = {
     "section": "Section17.a (immediately after MacroSlotTable)",
     "a_ver_supported": [1, 2, 3, 4, 5, 6],
@@ -33,7 +41,7 @@ OPLOG_CALIBRATION_META: dict[str, Any] = {
         "a_enabled": "u8 (0=disabled, 1=enabled; verified by pure_oplog_off vs pure_oplog_on @0x3BD046)",
         "max_records": "u32 (e.g. 1000/1200/5000/10000; Section17.a_u32)",
         "flags_b1": "u8 (0 or 1; Section17.a_b1)",
-        "flags_b2": "u8 (a_ver>=2, typically 0xFF; Section17.a_b2)",
+        "flags_b2": "u8 (a_ver>=2; 0xFF=hmi_memory, 0=usb1, 1=usb2, 2=sd_card; verified by PLC1_EC102 vs 历史资料.cmtp)",
         "control_addr": "WtkPlcAddress (e.g. Local HMI LW-0/LW-200 or 本机屏 LW-510; Section17.a_addr)",
     },
     "corpus_coverage_verified": "42/42 official templates + 93/93 real projects",
@@ -192,17 +200,19 @@ def read_operation_log_settings(stream: bytes) -> OperationLogSettings | None:
     rec = _find_sec17_a(stream)
     if rec is None:
         return None
+    b2_val = rec["flags_b2"]
+    storage_loc = _STORAGE_CODE_TO_NAME.get(b2_val, f"storage_code_{b2_val}") if b2_val is not None else "hmi_memory"
     return OperationLogSettings(
         enabled=rec["enabled"],
         max_records=rec["max_records"],
         flags_b1=rec["flags_b1"],
-        flags_b2=rec["flags_b2"],
+        flags_b2=b2_val,
         control_device=rec["control_device"],
         control_reg_code=rec["control_reg_code"],
         control_address=rec["control_address"],
         a_ver=rec["a_ver"],
         offset=rec["off"],
-        storage_location="hmi_memory",
+        storage_location=storage_loc,
     )
 
 
@@ -214,6 +224,7 @@ def patch_operation_log_settings(
     retention_limit: int | str | None = None,
     control_address: str | None = None,
     flags_b1: int | None = None,
+    storage_location: str | None = None,
 ) -> tuple[bytes, OperationLogSettings]:
     """原位微创修补全局操作日志开关（a_enabled）、最大保存条数（a_u32）与可选控制地址（a_addr）。
 
@@ -243,6 +254,13 @@ def patch_operation_log_settings(
         if not (0 <= fb1 <= 15):
             raise ValueError(f"OPLOG_FLAGS_B1_INVALID: {fb1}")
         buf[rec["b1_off"]] = fb1
+
+    if storage_location is not None:
+        sl_key = str(storage_location).strip().lower()
+        if sl_key not in _STORAGE_NAME_TO_CODE:
+            raise ValueError(f"OPLOG_STORAGE_INVALID: 不支持的存储介质 {storage_location!r}（支持 hmi_memory/usb1/usb2/sd_card）")
+        if rec["b2_off"] >= 0:
+            buf[rec["b2_off"]] = _STORAGE_NAME_TO_CODE[sl_key]
 
     if control_address is not None:
         cstr = str(control_address).strip()

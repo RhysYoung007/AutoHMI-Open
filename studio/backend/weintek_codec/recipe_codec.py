@@ -29,7 +29,10 @@ _COL_TYPE_MAP: dict[int, str] = {
 RECIPE_VIEW_CALIBRATION_META: dict[str, Any] = {
     "pt67_recipe_view": {
         "recipe_name": "uncalibrated",
-        "note": "recipe_view_pt67_flat_492.bin (637B) 仅含 Local HMI 与数值槽，不含显式配方表名字符串，待单变量 A/B 样本标定",
+        "selection_slot": "slots[1] (WtkPlcAddress, e.g. Local HMI LW-500)",
+        "recipe_table_slot": "slots[0] (Local HMI, reg_type=125 / 0x7D, address_str=str(first_user_col_id))",
+        "multi_table_switch_offset": "calibrated_verified_497",
+        "note": "经 配方数据库.emtp / DEM-0012 / MT8102iE 实证：pt=67 内部不存明文表名，而是通过 slots[0] (reg_type=125) 指向目标配方表的首个用户列 col_id（表1默认='4'，多表按前序表列数累加），已过 EBPro 497 0错误0警告实机验证",
     }
 }
 
@@ -50,6 +53,7 @@ class RecipeFieldInfo:
 @dataclass
 class RecipeTableInfo:
     name: str
+    table_id: int = 1
     row_count: int = 0
     fields: list[RecipeFieldInfo] = field(default_factory=list)
     rows: list[dict[str, str]] = field(default_factory=list)
@@ -101,7 +105,7 @@ def parse_recipes(stream: bytes, archive_version: int = 492) -> list[RecipeTable
         try:
             _, pos = _read_u16(stream, pos)  # tbl_ver (=2)
             row_count, pos = _read_u16(stream, pos)
-            _, pos = _read_u16(stream, pos)  # tbl_flag (=1)
+            tbl_id_or_flag, pos = _read_u16(stream, pos)  # tbl_id (1-based)
             t_name, pos = _read_wstr(stream, pos)
             col_count, pos = _read_u16(stream, pos)
             _, pos = _read_u32(stream, pos)  # reserved (=0)
@@ -153,6 +157,7 @@ def parse_recipes(stream: bytes, archive_version: int = 492) -> list[RecipeTable
             tables.append(
                 RecipeTableInfo(
                     name=t_name,
+                    table_id=int(tbl_id_or_flag) if tbl_id_or_flag else (len(tables) + 1),
                     row_count=row_count,
                     fields=fields,
                     rows=rows,

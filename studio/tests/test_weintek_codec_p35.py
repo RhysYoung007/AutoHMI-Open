@@ -47,7 +47,7 @@ def test_p35_empty_streams_and_honest_uncalibrated() -> None:
     assert parse_recipes(b"\x00" * 64) == []
     assert read_recipe_view_table_name(b"\x00" * 32) is None
     assert RECIPE_VIEW_CALIBRATION_META["pt67_recipe_view"]["recipe_name"] == "uncalibrated"
-    assert EVENT_LOG_CALIBRATION_META["ceventlog_record"]["exact_threshold_offset"] == "uncalibrated"
+    assert EVENT_LOG_CALIBRATION_META["ceventlog_record"]["exact_threshold_offset"] == "calibrated_verified_497"
 
 
 def test_p35_validate_alarms_all_gates() -> None:

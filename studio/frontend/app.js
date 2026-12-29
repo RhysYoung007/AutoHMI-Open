@@ -2733,3 +2733,616 @@
     });
   }
 })();
+
+/* ============================================================================
+ * P1 (V3-R4): 桌面端「一键新建向导」4 步零代码工作台（全真实后端 API）
+ * ========================================================================== */
+(() => {
+  "use strict";
+  const byId = (id) => document.getElementById(id);
+  const modal = byId("wizard-modal");
+  const btnOpen = byId("btn-open-wizard");
+  if (!modal || !btnOpen) return;
+
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const wiz = {
+    step: 1,
+    models: [],
+    selectedModel: null,
+    selectedCaps: null,
+    skin: "weintek_blue",
+    catalog: null,
+    plcMode: "symbolic",
+    ports: [],
+    controls: [],
+    parsedTags: [],
+    selectedTagNames: new Set(),
+    lastValidateOk: null,
+    lastBuiltPath: null,
+    semanticPlan: null,
+  };
+
+  function setStep(n) {
+    wiz.step = Math.max(1, Math.min(4, Number(n) || 1));
+    modal.querySelectorAll(".wiz-step").forEach((b) => b.classList.toggle("active", Number(b.dataset.step) === wiz.step));
+    modal.querySelectorAll(".wiz-pane").forEach((p) => {
+      const act = Number(p.dataset.step) === wiz.step;
+      p.classList.toggle("active", act);
+      p.hidden = !act;
+    });
+    const prev = byId("wiz-btn-prev");
+    const next = byId("wiz-btn-next");
+    const hint = byId("wiz-foot-hint");
+    if (prev) prev.disabled = wiz.step === 1;
+    if (next) next.hidden = wiz.step === 4;
+    if (hint) hint.textContent = `第 ${wiz.step} / 4 步`;
+    if (wiz.step === 3) applySubsystemGates();
+    if (wiz.step === 4) renderSummary();
+  }
+
+  function openWizard() {
+    modal.hidden = false;
+    setStep(1);
+    if (!wiz.models.length) loadModels();
+    if (!wiz.catalog) loadCatalog();
+  }
+
+  function closeWizard() {
+    modal.hidden = true;
+  }
+
+  async function loadModels() {
+    const sel = byId("wiz-model-select");
+    const cnt = byId("wiz-model-count");
+    try {
+      const r = await fetch("/api/brands/weintek_ebpro/models");
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+      wiz.models = d.models || [];
+      if (cnt) cnt.textContent = String(d.total_models || wiz.models.length);
+      renderModelOptions("");
+      const def = wiz.models.find((m) => Number(m.model_id) === 158) || wiz.models[0];
+      if (def) {
+        if (sel) sel.value = String(def.model_id);
+        selectModel(def.model_id);
+      }
+    } catch (err) {
+      const box = byId("wiz-model-caps");
+      if (box) box.innerHTML = `<div class="wiz-msg err">加载机型失败：${esc(err.message)}</div>`;
+    }
+  }
+
+  function renderModelOptions(q) {
+    const sel = byId("wiz-model-select");
+    if (!sel) return;
+    const kw = String(q || "").trim().toLowerCase();
+    const list = kw
+      ? wiz.models.filter((m) => `${m.name} ${m.series} ${m.model_id} ${m.ebpro_name}`.toLowerCase().includes(kw))
+      : wiz.models;
+    sel.innerHTML = list
+      .map((m) => {
+        const res = (m.resolutions && m.resolutions[0]) ? `${m.resolutions[0][0]}×${m.resolutions[0][1]}` : "headless";
+        return `<option value="${m.model_id}">${esc(m.name)} (mid=${m.model_id}) · ${esc(res)} · ${esc(m.container_ext)} · ${esc(m.tier || "-")}</option>`;
+      })
+      .join("");
+  }
+
+  async function selectModel(mid) {
+    const m = wiz.models.find((x) => Number(x.model_id) === Number(mid));
+    if (!m) return;
+    wiz.selectedModel = m;
+    const box = byId("wiz-model-caps");
+    const cs = m.capabilities_summary || {};
+    let fullCaps = null;
+    try {
+      const r = await fetch(`/api/models/${m.model_id}/capabilities`);
+      if (r.ok) fullCaps = await r.json();
+    } catch (_) {
+      fullCaps = null;
+    }
+    wiz.selectedCaps = (fullCaps && fullCaps.capabilities) || cs;
+    const res = (m.resolutions && m.resolutions[0]) ? `${m.resolutions[0][0]}×${m.resolutions[0][1]}` : "无屏/网关";
+    const chip = (label, ok, extra) => `<div class="wiz-cap-chip ${ok ? "ok" : "no"}"><span>${esc(label)}</span><strong>${esc(extra != null ? extra : (ok ? "支持" : "不支持"))}</strong></div>`;
+    if (box) {
+      box.innerHTML = [
+        chip("能力档位", true, m.tier || "-"),
+        chip("容器 / 分辨率", true, `${m.container_ext} · ${res}`),
+        chip("配方库 (recipes)", !!wiz.selectedCaps.recipes),
+        chip("操作日志 (oplog)", !!wiz.selectedCaps.operation_log),
+        chip("JS 元件", !!wiz.selectedCaps.js_object),
+        chip("64-bit 数据", !!wiz.selectedCaps.data_64bit),
+        chip("CODESYS", !!wiz.selectedCaps.codesys),
+        chip("体积上限", true, m.max_project_mb ? `${m.max_project_mb} MB` : "-"),
+      ].join("");
+    }
+    const btnBuild = byId("wiz-btn-build");
+    if (btnBuild) btnBuild.textContent = `生成 ${m.container_ext} 并立即在画布打开`;
+    applySubsystemGates();
+  }
+
+  function applySubsystemGates() {
+    const caps = wiz.selectedCaps || {};
+    const m = wiz.selectedModel;
+    const gate = (idCheck, idCard, idNote, supported, reason) => {
+      const chk = byId(idCheck);
+      const card = byId(idCard);
+      const note = byId(idNote);
+      if (chk) {
+        chk.disabled = !supported;
+        if (!supported) chk.checked = false;
+      }
+      if (card) card.classList.toggle("gated", !supported);
+      if (note) note.textContent = supported ? "" : `已拦截：${reason}`;
+    };
+    const isGw = !!(m && m.is_gateway);
+    gate("wiz-sub-recipe", "wiz-sub-recipe-card", "wiz-gate-recipe", caps.recipes !== false && !isGw, "当前机型不支持配方库界面");
+    gate("wiz-sub-oplog", "wiz-sub-oplog-card", "wiz-gate-oplog", caps.operation_log !== false && !isGw, "当前机型不支持操作日志");
+    gate("wiz-sub-alarm", "wiz-sub-alarm-card", "wiz-gate-alarm", true, "");
+    gate("wiz-sub-datalog", "wiz-sub-datalog-card", "wiz-gate-datalog", true, "");
+  }
+
+  async function loadCatalog() {
+    const sum = byId("wiz-driver-summary");
+    const secSel = byId("wiz-sec-class");
+    try {
+      const r = await fetch("/api/plc/builder/catalog");
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+      wiz.catalog = d;
+      if (sum) sum.textContent = `精标 ${d.curated_count} 驱动 · 收割 ${d.harvested_count} 驱动 · ${(d.serial_baud_rates || []).length} 档波特率`;
+      if (secSel) {
+        const classes = d.security_classes || ["A", "B", "C", "D", "E", "F"];
+        secSel.innerHTML = `<option value="">不启用权限互锁</option>` + classes.map((c) => `<option value="${esc(c)}">Class ${esc(c)}</option>`).join("");
+      }
+      if (!wiz.ports.length && d.drivers && d.drivers.length) {
+        const first = d.drivers.find((x) => x.key === "modbus_tcp") || d.drivers[0];
+        wiz.ports.push({
+          driver: first.key,
+          name: "PLC1",
+          interface: first.interface || "ethernet",
+          host: "192.168.1.10",
+          port: first.default_port || 502,
+          com_port: "COM1",
+          baud_rate: 9600,
+          station: first.default_station || 1,
+        });
+      }
+      if (!wiz.controls.length) {
+        wiz.controls.push({ kind: "numeric", label: "主轴转速", plc: "PLC1", addr: "4x 1", data_format: "uint16", x: 60, y: 120, w: 180, h: 48 });
+      }
+      renderPorts();
+      renderControls();
+    } catch (err) {
+      if (sum) sum.textContent = `驱动目录加载失败：${err.message}`;
+    }
+  }
+
+  function renderPorts() {
+    const box = byId("wiz-ports-list");
+    if (!box || !wiz.catalog) return;
+    const drivers = wiz.catalog.drivers || [];
+    const bauds = wiz.catalog.serial_baud_rates || [9600, 19200, 38400, 57600, 115200];
+    box.innerHTML = wiz.ports
+      .map((p, idx) => {
+        const isSerial = String(p.interface || "").toLowerCase().includes("serial") || String(p.driver || "").includes("rtu");
+        const drvOpts = drivers.map((d) => `<option value="${esc(d.key)}" ${d.key === p.driver ? "selected" : ""}>${esc(d.display_name)} (${d.driver_id})</option>`).join("");
+        const baudOpts = bauds.map((b) => `<option value="${b}" ${Number(b) === Number(p.baud_rate) ? "selected" : ""}>${b}</option>`).join("");
+        return `<div class="wiz-row" data-pidx="${idx}">
+          <select class="wb-select-mini wiz-p-drv" style="max-width:210px">${drvOpts}</select>
+          <input class="wb-input insp-mono wiz-p-name" style="width:74px" value="${esc(p.name)}" placeholder="名称" />
+          ${isSerial
+            ? `<select class="wb-select-mini wiz-p-com"><option value="COM1" ${p.com_port === "COM1" ? "selected" : ""}>COM1</option><option value="COM2" ${p.com_port === "COM2" ? "selected" : ""}>COM2</option><option value="COM3" ${p.com_port === "COM3" ? "selected" : ""}>COM3</option></select>
+               <select class="wb-select-mini wiz-p-baud">${baudOpts}</select>`
+            : `<input class="wb-input insp-mono wiz-p-host" style="width:118px" value="${esc(p.host || "192.168.1.10")}" placeholder="IP" />
+               <input class="wb-input insp-mono wiz-p-port" style="width:62px" type="number" value="${Number(p.port || 502)}" />`}
+          <input class="wb-input insp-mono wiz-p-stn" style="width:52px" type="number" value="${Number(p.station || 1)}" title="站号" />
+          <button type="button" class="wb-btn wiz-p-del" title="移除">✕</button>
+        </div>`;
+      })
+      .join("");
+    box.querySelectorAll(".wiz-row").forEach((row) => {
+      const idx = Number(row.dataset.pidx);
+      const p = wiz.ports[idx];
+      row.querySelector(".wiz-p-drv").addEventListener("change", (e) => {
+        const d = (wiz.catalog.drivers || []).find((x) => x.key === e.target.value);
+        p.driver = e.target.value;
+        if (d) {
+          p.interface = d.interface || "ethernet";
+          p.port = d.default_port || p.port || 502;
+          p.station = d.default_station || p.station || 1;
+        }
+        renderPorts();
+      });
+      row.querySelector(".wiz-p-name").addEventListener("input", (e) => { p.name = e.target.value; });
+      const host = row.querySelector(".wiz-p-host");
+      if (host) host.addEventListener("input", (e) => { p.host = e.target.value; });
+      const port = row.querySelector(".wiz-p-port");
+      if (port) port.addEventListener("input", (e) => { p.port = Number(e.target.value) || 502; });
+      const com = row.querySelector(".wiz-p-com");
+      if (com) com.addEventListener("change", (e) => { p.com_port = e.target.value; });
+      const baud = row.querySelector(".wiz-p-baud");
+      if (baud) baud.addEventListener("change", (e) => { p.baud_rate = Number(e.target.value) || 9600; });
+      row.querySelector(".wiz-p-stn").addEventListener("input", (e) => { p.station = Number(e.target.value) || 1; });
+      row.querySelector(".wiz-p-del").addEventListener("click", () => { wiz.ports.splice(idx, 1); renderPorts(); });
+    });
+  }
+
+  function renderControls() {
+    const box = byId("wiz-ctrls-list");
+    if (!box) return;
+    const fmts = (wiz.catalog && wiz.catalog.numeric_data_formats) || ["uint16", "int16", "uint32", "int32", "float32"];
+    box.innerHTML = wiz.controls
+      .map((c, idx) => `<div class="wiz-row" data-cidx="${idx}">
+        <select class="wb-select-mini wiz-c-kind">
+          <option value="numeric" ${c.kind === "numeric" ? "selected" : ""}>数值显示</option>
+          <option value="toggle" ${c.kind === "toggle" ? "selected" : ""}>开关按钮</option>
+          <option value="lamp" ${c.kind === "lamp" ? "selected" : ""}>指示灯</option>
+        </select>
+        <input class="wb-input wiz-c-label" style="width:92px" value="${esc(c.label)}" placeholder="标签" />
+        <input class="wb-input insp-mono wiz-c-plc" style="width:60px" value="${esc(c.plc)}" placeholder="PLC" />
+        <input class="wb-input insp-mono wiz-c-addr" style="width:74px" value="${esc(c.addr)}" placeholder="4x 1" />
+        <select class="wb-select-mini wiz-c-fmt">${fmts.map((f) => `<option value="${esc(f)}" ${f === c.data_format ? "selected" : ""}>${esc(f)}</option>`).join("")}</select>
+        <button type="button" class="wb-btn wiz-c-del">✕</button>
+      </div>`)
+      .join("");
+    box.querySelectorAll(".wiz-row").forEach((row) => {
+      const idx = Number(row.dataset.cidx);
+      const c = wiz.controls[idx];
+      row.querySelector(".wiz-c-kind").addEventListener("change", (e) => { c.kind = e.target.value; });
+      row.querySelector(".wiz-c-label").addEventListener("input", (e) => { c.label = e.target.value; });
+      row.querySelector(".wiz-c-plc").addEventListener("input", (e) => { c.plc = e.target.value; });
+      row.querySelector(".wiz-c-addr").addEventListener("input", (e) => { c.addr = e.target.value; });
+      row.querySelector(".wiz-c-fmt").addEventListener("change", (e) => { c.data_format = e.target.value; });
+      row.querySelector(".wiz-c-del").addEventListener("click", () => { wiz.controls.splice(idx, 1); renderControls(); });
+    });
+  }
+
+  function buildSpecPayload() {
+    const sec = byId("wiz-sec-class")?.value || "";
+    const ports = wiz.ports.map((p) => {
+      const isSerial = String(p.interface || "").toLowerCase().includes("serial") || String(p.driver || "").includes("rtu");
+      const out = { driver: p.driver, name: p.name, station: Number(p.station || 1) };
+      if (isSerial) {
+        out.com_port = p.com_port || "COM1";
+        out.baud_rate = Number(p.baud_rate || 9600);
+      } else {
+        out.host = p.host || "192.168.1.10";
+        out.port = Number(p.port || 502);
+      }
+      return out;
+    });
+    const controls = wiz.controls.map((c, i) => {
+      const obj = {
+        kind: c.kind,
+        label: c.label || `Tag_${i + 1}`,
+        device: c.plc || (ports[0] && ports[0].name) || "PLC1",
+        addr: c.addr || "4x 1",
+        x: 60 + (i % 4) * 210,
+        y: 120 + Math.floor(i / 4) * 76,
+        w: 180,
+        h: 48,
+      };
+      if (c.kind === "numeric") obj.data_format = c.data_format || "uint16";
+      if (sec) obj.security_class = sec;
+      return obj;
+    });
+    return {
+      container_ext: (wiz.selectedModel && wiz.selectedModel.container_ext) || ".cmtp",
+      model_id: (wiz.selectedModel && wiz.selectedModel.model_id) || 158,
+      theme_id: wiz.skin,
+      ports,
+      controls,
+    };
+  }
+
+  async function validateSpec() {
+    const msg = byId("wiz-validate-msg");
+    if (!msg) return;
+    msg.className = "wiz-msg";
+    msg.textContent = "校验中…";
+    try {
+      const spec = buildSpecPayload();
+      const r = await fetch("/api/plc/builder/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spec, target_ext: spec.container_ext }),
+      });
+      const d = await r.json();
+      if (!r.ok) {
+        wiz.lastValidateOk = false;
+        msg.className = "wiz-msg err";
+        msg.textContent = `校验拦截：${d.detail || r.status}`;
+        return;
+      }
+      wiz.lastValidateOk = true;
+      msg.className = "wiz-msg ok";
+      msg.textContent = `校验通过（${spec.ports.length} 台 PLC / ${spec.controls.length} 个控件）`;
+    } catch (err) {
+      wiz.lastValidateOk = false;
+      msg.className = "wiz-msg err";
+      msg.textContent = `请求失败：${err.message}`;
+    }
+  }
+
+  async function validateMacro() {
+    const msg = byId("wiz-macro-msg");
+    const src = byId("wiz-macro-src")?.value || "";
+    if (!msg) return;
+    msg.className = "wiz-msg";
+    msg.textContent = "宏校验中…";
+    try {
+      const spec = buildSpecPayload();
+      const r = await fetch("/api/plc/builder/validate-macro", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ macro_source: src, ports: spec.ports, macro_name: "main" }),
+      });
+      const d = await r.json();
+      if (d.ok) {
+        msg.className = "wiz-msg ok";
+        msg.textContent = `宏校验通过（引用 ${(d.bindings || []).length} 条）`;
+      } else {
+        msg.className = "wiz-msg err";
+        msg.textContent = `宏校验拦截：${(d.errors || []).join("；") || "未知错误"}`;
+      }
+    } catch (err) {
+      msg.className = "wiz-msg err";
+      msg.textContent = `宏校验失败：${err.message}`;
+    }
+  }
+
+  async function parseSymbolicTags() {
+    const fileInput = byId("wiz-tag-file");
+    const pathInput = byId("wiz-tag-path");
+    const sum = byId("wiz-tag-summary");
+    const tbody = byId("wiz-tag-tbody");
+    if (sum) sum.textContent = "正在解析点表…";
+    try {
+      let r;
+      if (fileInput && fileInput.files && fileInput.files[0]) {
+        const fd = new FormData();
+        fd.append("file", fileInput.files[0]);
+        r = await fetch("/api/plc-tags/import?preview_limit=500&include_csv=false", { method: "POST", body: fd });
+      } else if (pathInput && pathInput.value.trim()) {
+        r = await fetch("/api/plc-tags/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: pathInput.value.trim(), preview_limit: 500, include_csv: false }),
+        });
+      } else {
+        if (sum) sum.innerHTML = `<span style="color:var(--red)">请先选择文件或输入本机点表路径。</span>`;
+        return;
+      }
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+      wiz.parsedTags = d.tags_preview || [];
+      wiz.selectedTagNames = new Set(wiz.parsedTags.map((t) => t.tag_name));
+      // 调用正式「点表语义装配引擎 + 主动式工控副驾驶」
+      let semantic = null;
+      try {
+        const sr = await fetch("/api/plc/builder/semantic-compose", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tags: wiz.parsedTags,
+            model_id_or_name: (wiz.selectedModel && wiz.selectedModel.model_id) || 158,
+            theme_id: wiz.skin,
+          }),
+        });
+        if (sr.ok) semantic = await sr.json();
+      } catch (_) {
+        semantic = null;
+      }
+      wiz.semanticPlan = semantic;
+      const semByName = {};
+      if (semantic && semantic.groups) {
+        Object.entries(semantic.groups).forEach(([grp, arr]) => {
+          (arr || []).forEach((item) => { semByName[item.tag_name] = grp; });
+        });
+      }
+      if (sum) {
+        const savedTxt = (semantic && semantic.saved_widgets > 0) ? ` · <strong style="color:var(--green)">节省 ${semantic.saved_widgets} 个传统控件</strong>` : "";
+        sum.innerHTML = `已解析 <strong>${esc(d.source_file)}</strong>（${esc(d.brand)} · driver_id=${esc(d.ebpro_driver_id)}）· 共 <strong>${d.tag_count}</strong> 条（嵌套/数组 ${d.nested_count} 条）${savedTxt}`;
+      }
+      const copilotBox = byId("wiz-copilot-box");
+      if (copilotBox) {
+        const cards = (semantic && semantic.copilot_cards) || [];
+        copilotBox.innerHTML = cards.map((c) => {
+          const cls = c.severity === "recommend" ? "wiz-msg ok" : (c.severity === "advisory" ? "wiz-msg err" : "wiz-msg");
+          return `<div class="${cls}"><strong>${esc(c.title)}</strong><div style="font-size:11px;margin-top:2px">${esc(c.detail)}</div><div class="insp-muted" style="font-size:10.5px;margin-top:2px">依据：${esc(c.manual_ref || "")}</div></div>`;
+        }).join("");
+      }
+      if (tbody) {
+        tbody.innerHTML = wiz.parsedTags
+          .map((t) => `<tr>
+            <td><input type="checkbox" class="wiz-tag-chk" data-tag="${esc(t.tag_name)}" checked /></td>
+            <td class="insp-mono">${esc(t.tag_name)}</td>
+            <td>${esc(t.data_type)}</td>
+            <td>${esc(semByName[t.tag_name] || "-")}</td>
+            <td class="insp-mono">${esc((t.array_dims || []).join(",") || "-")}</td>
+            <td>${esc(t.comment || "")}</td>
+          </tr>`)
+          .join("") || `<tr><td colspan="6" class="insp-muted">无标签</td></tr>`;
+        tbody.querySelectorAll(".wiz-tag-chk").forEach((chk) => {
+          chk.addEventListener("change", () => {
+            if (chk.checked) wiz.selectedTagNames.add(chk.dataset.tag);
+            else wiz.selectedTagNames.delete(chk.dataset.tag);
+          });
+        });
+      }
+    } catch (err) {
+      if (sum) sum.innerHTML = `<span style="color:var(--red)">解析失败：${esc(err.message)}</span>`;
+    }
+  }
+
+  function renderSummary() {
+    const box = byId("wiz-summary-box");
+    const m = wiz.selectedModel;
+    if (!box) return;
+    const engine = byId("wiz-build-engine")?.value || "plc";
+    const subs = [
+      byId("wiz-sub-recipe")?.checked ? "配方库" : null,
+      byId("wiz-sub-alarm")?.checked ? "报警列表" : null,
+      byId("wiz-sub-datalog")?.checked ? "资料取样" : null,
+      byId("wiz-sub-oplog")?.checked ? `操作日志(${byId("wiz-oplog-medium")?.value || "hmi_memory"})` : null,
+    ].filter(Boolean);
+    box.innerHTML = [
+      `机型：${esc(m ? `${m.name} (mid=${m.model_id}, ${m.container_ext}, ${m.tier || "-"})` : "未选择")}`,
+      `皮肤：${esc(wiz.skin)}`,
+      `模式：${wiz.plcMode === "symbolic" ? `符号点表（已选 ${wiz.selectedTagNames.size} 条）` : `绝对地址/串口（${wiz.ports.length} 台 PLC, ${wiz.controls.length} 控件）`}`,
+      `子系统：${subs.length ? esc(subs.join(" · ")) : "无"}`,
+      `构建接口：${engine === "subsystems" ? "POST /api/plc/builder/build-subsystems" : "POST /api/plc/builder/build"}`,
+    ].join("<br/>");
+  }
+
+  async function runBuild() {
+    const status = byId("wiz-build-status");
+    const resCard = byId("wiz-result-card");
+    const resBox = byId("wiz-result-box");
+    const btn = byId("wiz-btn-build");
+    const engine = byId("wiz-build-engine")?.value || "plc";
+    const outPathRaw = (byId("wiz-out-path")?.value || "").trim() || null;
+    if (btn) btn.disabled = true;
+    if (status) status.textContent = "正在调用后端生成工程并回读验真…";
+    try {
+      let resp;
+      if (engine === "subsystems") {
+        const opOn = !!byId("wiz-sub-oplog")?.checked;
+        const payload = {
+          out_path: outPathRaw,
+          model_id_or_name: (wiz.selectedModel && wiz.selectedModel.model_id) || 158,
+          theme_id: wiz.skin,
+          recipes: byId("wiz-sub-recipe")?.checked ? [{ name: "默认配方", fields: [{ name: "参数1", addr: "LW 10", data_type: "INT" }] }] : [],
+          alarms: byId("wiz-sub-alarm")?.checked ? [{ text: "急停报警", addr: "LB 10", mode: "bit" }] : [],
+          datalogs: byId("wiz-sub-datalog")?.checked ? [{ name: "采样1", period_ms: 1000, channels: [{ name: "CH1", addr: "LW 20", data_type: "INT" }] }] : [],
+          operation_log: opOn ? { enabled: true, storage_medium: byId("wiz-oplog-medium")?.value || "hmi_memory" } : null,
+        };
+        resp = await fetch("/api/plc/builder/build-subsystems", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      } else {
+        const spec = buildSpecPayload();
+        resp = await fetch("/api/plc/builder/build", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ out_path: outPathRaw, spec, verify_readback: true }),
+        });
+      }
+      const d = await resp.json();
+      if (!resp.ok) throw new Error(d.detail || `HTTP ${resp.status}`);
+      const genPath = d.out_path || d.path || "";
+      wiz.lastBuiltPath = genPath || null;
+      const btnPrev = byId("wiz-btn-preview-capture");
+      if (btnPrev) btnPrev.disabled = !wiz.lastBuiltPath;
+      let loadedMsg = "";
+      let doctorMsg = "";
+      if (genPath && window.__WEINVIEW_WORKBENCH__ && typeof window.__WEINVIEW_WORKBENCH__.importByPath === "function") {
+        try {
+          await window.__WEINVIEW_WORKBENCH__.importByPath(genPath);
+          loadedMsg = `<span style="color:var(--green)">✓ 已自动加载至中央画布</span>`;
+          const docResp = await fetch("/api/project/doctor", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model_id: (wiz.selectedModel && wiz.selectedModel.model_id) || 158,
+              devices: (buildSpecPayload().ports || []).map((p) => ({ name: p.name, driver: p.driver })),
+            }),
+          });
+          if (docResp.ok) {
+            const doc = await docResp.json();
+            const score = doc.score != null ? `${doc.score} 分` : (doc.ok ? "通过" : "有告警");
+            doctorMsg = `Doctor 体检：<strong>${esc(score)}</strong>（缺陷 ${Number((doc.defects || []).length)} · 提醒 ${Number((doc.advisories || []).length)}）`;
+          }
+        } catch (loadErr) {
+          loadedMsg = `<span style="color:var(--amber)">自动加载画布提示：${esc(loadErr.message)}</span>`;
+        }
+      }
+      if (resCard) resCard.hidden = false;
+      if (resBox) {
+        resBox.innerHTML = [
+          `<div style="color:var(--green);font-weight:700">✓ 工程生成成功</div>`,
+          `输出路径：<code class="insp-mono">${esc(genPath)}</code>`,
+          loadedMsg ? `<div>${loadedMsg}</div>` : "",
+          doctorMsg ? `<div>${doctorMsg}</div>` : "",
+        ].filter(Boolean).join("");
+      }
+      if (status) status.textContent = "完成";
+    } catch (err) {
+      if (resCard) resCard.hidden = false;
+      if (resBox) resBox.innerHTML = `<div class="wiz-msg err">生成失败：${esc(err.message)}</div>`;
+      if (status) status.textContent = "失败";
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  btnOpen.addEventListener("click", openWizard);
+  byId("btn-close-wizard")?.addEventListener("click", closeWizard);
+  byId("wizard-backdrop")?.addEventListener("click", closeWizard);
+  byId("wiz-btn-prev")?.addEventListener("click", () => setStep(wiz.step - 1));
+  byId("wiz-btn-next")?.addEventListener("click", () => setStep(wiz.step + 1));
+  modal.querySelectorAll(".wiz-step").forEach((b) => b.addEventListener("click", () => setStep(b.dataset.step)));
+  byId("wiz-model-search")?.addEventListener("input", (e) => renderModelOptions(e.target.value));
+  byId("wiz-model-select")?.addEventListener("change", (e) => selectModel(e.target.value));
+  modal.querySelectorAll(".wiz-skin-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      wiz.skin = b.dataset.skin;
+      modal.querySelectorAll(".wiz-skin-btn").forEach((x) => x.classList.toggle("active", x === b));
+    });
+  });
+  modal.querySelectorAll("#wiz-plc-mode-bar .seg-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      wiz.plcMode = b.dataset.mode;
+      modal.querySelectorAll("#wiz-plc-mode-bar .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      byId("wiz-plc-address-pane").hidden = wiz.plcMode !== "address";
+      byId("wiz-plc-symbolic-pane").hidden = wiz.plcMode !== "symbolic";
+    });
+  });
+  byId("wiz-btn-add-port")?.addEventListener("click", () => {
+    const first = (wiz.catalog && wiz.catalog.drivers && wiz.catalog.drivers[0]) || { key: "modbus_tcp", interface: "ethernet", default_port: 502, default_station: 1 };
+    wiz.ports.push({ driver: first.key, name: `PLC${wiz.ports.length + 1}`, interface: first.interface || "ethernet", host: `192.168.1.${10 + wiz.ports.length}`, port: first.default_port || 502, com_port: "COM1", baud_rate: 9600, station: first.default_station || 1 });
+    renderPorts();
+  });
+  byId("wiz-btn-add-ctrl")?.addEventListener("click", () => {
+    const p = wiz.ports[0]?.name || "PLC1";
+    wiz.controls.push({ kind: "numeric", label: `测点${wiz.controls.length + 1}`, plc: p, addr: `4x ${wiz.controls.length + 1}`, data_format: "uint16" });
+    renderControls();
+  });
+  byId("wiz-btn-validate-spec")?.addEventListener("click", validateSpec);
+  byId("wiz-btn-validate-macro")?.addEventListener("click", validateMacro);
+  byId("wiz-btn-parse-tags")?.addEventListener("click", parseSymbolicTags);
+  byId("wiz-tag-check-all")?.addEventListener("change", (e) => {
+    const on = !!e.target.checked;
+    modal.querySelectorAll(".wiz-tag-chk").forEach((c) => {
+      c.checked = on;
+      if (on) wiz.selectedTagNames.add(c.dataset.tag);
+      else wiz.selectedTagNames.delete(c.dataset.tag);
+    });
+  });
+  byId("wiz-btn-build")?.addEventListener("click", runBuild);
+  byId("wiz-btn-preview-capture")?.addEventListener("click", async () => {
+    const gal = byId("wiz-preview-gallery");
+    const status = byId("wiz-build-status");
+    if (!wiz.lastBuiltPath) return;
+    if (status) status.textContent = "正在调用本机 EBPro 497 编译并回传预览…";
+    try {
+      const r = await fetch("/api/plc/builder/preview-capture", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cmtp_path: wiz.lastBuiltPath }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+      if (status) status.textContent = `编译完成：${d.errors} 错误, ${d.warnings} 警告`;
+      if (gal) {
+        const imgs = (d.previews || []).map((p) => `<figure style="margin:0;max-width:280px"><img src="${esc(p.data_url)}" style="width:100%;border:1px solid var(--line);border-radius:4px" /><figcaption class="insp-muted" style="font-size:10.5px">${esc(p.name)}</figcaption></figure>`).join("");
+        gal.innerHTML = imgs || `<div class="insp-muted" style="font-size:11.5px">编译通过（${Number(d.errors || 0)} 错误 / ${Number(d.warnings || 0)} 警告），日志：<code class="insp-mono">${esc(d.log_path || "")}</code></div>`;
+      }
+    } catch (err) {
+      if (status) status.textContent = `预览回传失败：${err.message}`;
+    }
+  });
+})();

@@ -1,5 +1,15 @@
 # 更新日志 (CHANGELOG)
 
+## [1.1.0] - 2026-12-29
+
+### Added
+- **34 Curated + 94 Harvested PLC Drivers**: Ethernet, COM1..3 (11 serial baud rates), Modbus Server, and single-screen multi-PLC mixing.
+- **5/5 Symbolic PLC Drivers**: Siemens (`535`), Inovance (`627`), Omron (`445`), Rockwell (`121`), and CODESYS V3 (`277`) with `stABStructInfo` PID relocation.
+- **Advanced Control & Subsystems**: `W0 pt=47` global PLC control, `W1 pt=52` global data transfer, `pt=67` multi-table recipes, 6 word-alarm types, UAC zero-plaintext parsing, and `0 Errors, 0 Warnings` CJK compilation.
+- **Semantic HMI Composer & Proactive Copilot**: `studio/backend/semantic_hmi_composer.py`, `POST /api/plc/builder/semantic-compose`, `POST /api/plc/builder/preview-capture`, and native `JS Object (0x68)` 15×15 interactive matrix showcase (with automatic `LW-9200` degradation on non-JS models).
+- **One-Click Creation Wizard (Desktop UI)**: Default semantic-compose mode, live copilot cards, and EBPro/cMT Viewer preview capture.
+- **Cross-Machine Test Fixture**: Isomorphic anonymized CODESYS XML fixture in `test_v3_r4_wizard_and_codesys.py` (`0 skipped`).
+
 ## [v1.0.0] - 2026-12-27
 
 首个面向现场自动化工程师与 GitHub 发布的离线完整版本，达成 Clean-Room 解析、统一体检、5 大标签驱动直读、4 大高级子系统从零二进制写入、现代工业美学皮肤与离线免环境 `WeinviewStudio.exe` 全闭环。
