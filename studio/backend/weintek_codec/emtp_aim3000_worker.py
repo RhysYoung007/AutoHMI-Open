@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""博世 AIM-3000 白色 GMP 3D 纪实双语灯检机 cMT3169X (.cmtp) 二进制装配 Worker（由 SUPEREBPRO_PY 调用）。
+"""医药级 GMP-3000 白色 GMP 3D 纪实双语灯检机 cMT3169X (.cmtp) 二进制装配 Worker（由 SUPEREBPRO_PY 调用）。
 
 集成能力：
   - 白色 GMP 高精 PNG 皮肤库（卡片、深蓝内嵌 LCD、双态胶囊、底部 5 键导航）；
@@ -32,7 +32,7 @@ _JS_0X68_PROFILE_BIN = ROOT / "studio" / "backend" / "data" / "native_profiles" 
 # 一、Weintek cMT X 原生纯净 JS Object (0x68) 脚本：12 工位移位追踪 + HVLD 示波器
 #     严格遵循 Weintek Canvas SDK：零 DOM / 零 window / 零 requestAnimationFrame
 # ---------------------------------------------------------------------------
-AIM3000_JS_SCOPE_CODE = """// Bosch AIM-3000 Shift-Register & HVLD Real-Time Oscilloscope (Weintek JS Object 0x68)
+AIM3000_JS_SCOPE_CODE = """// GMP-3000 Shift-Register & HVLD Real-Time Oscilloscope (Weintek JS Object 0x68)
 var canvas = new Canvas();
 var ma = new MouseArea();
 this.widget.add(canvas);
@@ -860,8 +860,8 @@ def main() -> None:
     white_col = rgb(255, 255, 255)
     blue_accent = rgb(10, 102, 194)
 
-    _reg_lbl("AIM_TITLE", "博世安瓿瓶/西林瓶全自动灯检机数字孪生", "BOSCH AIM-3000 AUTOMATED VISUAL INSPECTION")
-    _reg_lbl("AIM_SUBTITLE", "BOSCH AIM-3000 GMP ANNEX 1 · 12工位光学+HVLD", "GMP ANNEX 1 · 12-STATION SPIN-BRAKE VISION & HVLD")
+    _reg_lbl("AIM_TITLE", "医药级安瓿瓶/西林瓶全自动灯检机数字孪生", "GMP-3000 AUTOMATED VISUAL INSPECTION")
+    _reg_lbl("AIM_SUBTITLE", "GMP-3000 GMP ANNEX 1 · 12工位光学+HVLD", "GMP ANNEX 1 · 12-STATION SPIN-BRAKE VISION & HVLD")
     _reg_lbl("AIM_RUN_STATE", ["已暂停 / STANDBY", "自动运行 / AUTO RUN"], ["STANDBY", "AUTO RUN"])
     _reg_lbl("AIM_LANG_BTN", ["中 / EN", "EN / 中"], ["中 / EN", "EN / 中"])
     _reg_lbl("AIM_ESTOP_BTN", ["急停模拟", "急停触发!"], ["E-STOP", "E-STOP!"])
@@ -913,7 +913,7 @@ def main() -> None:
         # 顶栏皮肤底图
         lyr.objects.append(CPartObject.make_picture((0, 0, 1919, 87), g["topbar_bg"]))
         t1 = CPartObject.make_text(
-            "博世安瓿瓶/西林瓶全自动灯检机数字孪生",
+            "医药级安瓿瓶/西林瓶全自动灯检机数字孪生",
             (194, 12, 864, 46),
             font_name=ui_font, font_size=21, text_color=navy_txt, align=0, bold=True,
         )
@@ -921,7 +921,7 @@ def main() -> None:
         lyr.objects.append(t1)
 
         t2 = CPartObject.make_text(
-            "BOSCH AIM-3000 GMP ANNEX 1 · 12工位光学+HVLD",
+            "GMP-3000 GMP ANNEX 1 · 12工位光学+HVLD",
             (194, 48, 864, 72),
             font_name=ui_font, font_size=12, text_color=muted_txt, align=0, bold=False,
         )
@@ -1074,7 +1074,7 @@ def main() -> None:
             lyr.objects.append(back_fk)
 
     # -----------------------------------------------------------------------
-    # 5. 构建 W10：博世 AIM-3000 3D 实体工艺孪生主屏
+    # 5. 构建 W10：医药级 GMP-3000 3D 实体工艺孪生主屏
     # -----------------------------------------------------------------------
     src_w10 = doc.windows[10]
     w10 = _clone_clean_window(doc, src_w10, 10, "AIM3000_Twin_W10", canvas_bg, border_col)
@@ -1151,7 +1151,7 @@ def main() -> None:
     # --- 中列 (x=454..1366)：C1 写实 3D CAD 工艺舱 + C2 原生 JS Object (0x68) ---
     lyr10.objects.append(CPartObject.make_picture((454, 102, 1365, 755), g["card_w10_stage"]))
     lyr10.objects.append(
-        _mk_text((478, 112, 1090, 140), "W10_C1_HDR", "博世 AIM-3000 3D 实体灯检工艺舱 (实时动效)", "BOSCH AIM-3000 3D INSPECTION CABIN (LIVE)", font_size=16, bold=True)
+        _mk_text((478, 112, 1090, 140), "W10_C1_HDR", "医药级 GMP-3000 3D 实体灯检工艺舱 (实时动效)", "GMP-3000 3D INSPECTION CABIN (LIVE)", font_size=16, bold=True)
     )
     lyr10.objects.append(
         CPartObject.make_text("316L GMP · 12-STATION · 6-STAGE", (1100, 115, 1348, 138), font_name=ui_font, font_size=11, text_color=blue_accent, align=2, bold=True)

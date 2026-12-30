@@ -83,8 +83,8 @@ def test_commissioning_report_rejects_unknown_model() -> None:
 @pytest.mark.parametrize(
     "expected_did,path",
     [
-        (277, ROOT / "experiments/out/prod_3169x/cmt3169x_25d_twin.cmtp"),
-        (535, ROOT / "experiments/samples_public_plc/siemens_tia/sorting_ap21/EBProject1.cmtp"),
+        (277, ROOT / "samples/sample_codesys_277.cmtp"),
+        (535, ROOT / "samples/sample_siemens_535.cmtp"),
         (445, ROOT / "experiments/samples_public_plc/omron_smc2/EBProject1.cmtp"),
         (121, ROOT / "experiments/samples_public_plc/rockwell_l5x/EBProject1.cmtp"),
         (627, Path(os.environ.get("WEINVIEW_SAMPLE_PATH", "C:/Path/To/Sample"))),

@@ -21,8 +21,9 @@ from studio.backend.weintek_codec.codesys_277_compat import (
     REG_REAL,
 )
 
-SUPEREBPRO_PY = ROOT / "research_refs" / "superebpro-mcp-main" / ".venv" / "Scripts" / "python.exe"
-SAMPLE_CMTP = ROOT / "experiments" / "out" / "prod_3169x" / "cmt3169x_25d_twin.cmtp"
+from studio.backend.paths import resolve_superebpro_python
+SUPEREBPRO_PY = resolve_superebpro_python()
+SAMPLE_CMTP = ROOT / "samples" / "sample_codesys_277.cmtp"
 
 
 def test_codesys_277_reg_type_constants() -> None:

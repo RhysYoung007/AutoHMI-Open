@@ -44,13 +44,13 @@ def test_siemens_missing_system_dir_raises(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(
-    not _has_sample("siemens_tia/sorting_ap21/基于西门子 S7-1500 的大小包光电分拣虚拟仿真系统.ap21"),
+    not _has_sample("siemens_tia/sample_s7_1500.ap21"),
     reason="Siemens ap21 public sample not downloaded",
 )
 def test_siemens_tia_ap21_and_ap19_real_samples() -> None:
     from studio.backend.plc_tag_importers import import_plc_tags
 
-    r21 = import_plc_tags(SAMPLES / "siemens_tia/sorting_ap21/基于西门子 S7-1500 的大小包光电分拣虚拟仿真系统.ap21")
+    r21 = import_plc_tags(SAMPLES / "siemens_tia/sample_s7_1500.ap21")
     assert r21["ok"] is True
     assert r21["brand"] == "Siemens"
     assert r21["ebpro_driver_id"] == 535
@@ -61,8 +61,8 @@ def test_siemens_tia_ap21_and_ap19_real_samples() -> None:
     assert "传送带" in names and names["传送带"]["is_bit"] is True
     assert REQUIRED_KEYS.issubset(r21["tags"][0].keys())
 
-    if _has_sample("siemens_tia/evaluation_ap19/evaluation.ap19"):
-        r19 = import_plc_tags(SAMPLES / "siemens_tia/evaluation_ap19/evaluation.ap19")
+    if _has_sample("siemens_tia/sample_eval.ap19"):
+        r19 = import_plc_tags(SAMPLES / "siemens_tia/sample_eval.ap19")
         assert r19["ok"] is True
         assert r19["project_version"].startswith("ap19")
         assert "1511" in r19["cpu_model"]
@@ -114,13 +114,13 @@ def test_rockwell_l5x_real_samples_and_udt_expansion() -> None:
 
 
 @pytest.mark.skipif(
-    not _has_sample("codesys_xml/MachineArm_20250828.Device.Application.xml"),
+    not _has_sample("codesys_xml/sample_arm_device.xml"),
     reason="CODESYS XML samples not present",
 )
 def test_codesys_symbol_xml_nested_struct_array() -> None:
     from studio.backend.plc_tag_importers import export_tags_to_ebpro_csv, import_plc_tags
 
-    r_arm = import_plc_tags(SAMPLES / "codesys_xml/MachineArm_20250828.Device.Application.xml")
+    r_arm = import_plc_tags(SAMPLES / "codesys_xml/sample_arm_device.xml")
     assert r_arm["ok"] is True
     assert r_arm["brand"] == "CODESYS"
     assert r_arm["ebpro_driver_id"] == 277
@@ -218,12 +218,13 @@ def test_p75_compat_exports_and_byte_exact_roundtrip(tmp_path: Path) -> None:
     assert callable(omron_445_compat)
     assert callable(rockwell_121_compat)
 
-    py_emb = ROOT / "research_refs" / "superebpro-mcp-main" / ".venv" / "Scripts" / "python.exe"
+    from studio.backend.paths import resolve_superebpro_python
+    py_emb = resolve_superebpro_python()
     if not py_emb.is_file():
         return
     cases = [
-        ("siemens_tia/evaluation_ap19/EBProject1.cmtp", "siemens_535_compat"),
-        ("siemens_tia/sorting_ap21/EBProject1.cmtp", "siemens_535_compat"),
+        ("siemens_tia/sample_eval.cmtp", "siemens_535_compat"),
+        ("siemens_tia/sample_s7_1500.cmtp", "siemens_535_compat"),
         ("siemens_tia/PLC_10/EBProject1.cmtp", "siemens_535_compat"),
         ("omron_smc2/EBProject1.cmtp", "omron_445_compat"),
         ("rockwell_l5x/EBProject1.cmtp", "rockwell_121_compat"),

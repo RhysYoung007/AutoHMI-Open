@@ -50,7 +50,7 @@ SIEMENS_535_SAMPLE = REPO_ROOT / "experiments" / "samples_public_plc" / "siemens
 
 EXT_DEMO_ROOT = Path(os.environ.get("WEINVIEW_SAMPLE_PATH", "C:/Path/To/Sample"))
 OPLOG_SAMPLE = EXT_DEMO_ROOT / "PLC16_OP101#HMI0823.cmtp"
-INOVANCE_627_SAMPLE = EXT_DEMO_ROOT / "2Inovance" / "AutoShop标签通讯测试" / "AutoShop标签通讯测试.cmtp"
+INOVANCE_627_SAMPLE = EXT_DEMO_ROOT / "2Inovance" / "sample_inovance_tags" / "sample_inovance_tags.cmtp"
 DATALOG_TRIG_SAMPLE = EXT_DEMO_ROOT / "HMI-Case" / "历史资料" / "历史资料.cmtp"
 
 

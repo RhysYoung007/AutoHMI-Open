@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""博世安瓿瓶/西林瓶全自动灯检机 (AIM-3000) cMT3169X (1920×1080) 旗舰演示工程总控生成器。
+"""医药级安瓿瓶/西林瓶全自动灯检机 (AIM-3000) cMT3169X (1920×1080) 旗舰演示工程总控生成器。
 
 完整流水线：
   1. 202508 机型能力矩阵 Fail-Closed 门控校验（确认 cMT3169X 支持 JS 0x68 / 配方 / 操作日志 / 资料取样）；
@@ -38,7 +38,7 @@ def build_aim3000_demo_project(
     asset_dir: str | Path | None = None,
     template_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """一键生成博世 AIM-3000 cMT3169X 双语 3D 旗舰演示 .cmtp 工程并完成落盘真回读验收。"""
+    """一键生成医药级 GMP-3000 cMT3169X 双语 3D 旗舰演示 .cmtp 工程并完成落盘真回读验收。"""
     cap = check_feature_compatibility(
         158,
         ["recipes", "operation_log", "js_object"],

@@ -1,15 +1,14 @@
 # -*- coding: utf-8 -*-
 """driver_id=627 (Inovance Easy Tag (Ethernet)) 符号表原字节透传兼容层。
 
-适用样本（Inovance Easy Tag 符号表工程）：
-  - AutoShop标签通讯测试.cmtp (7,383,206 B，含 bStart/bStart2 等标签)
-  - AutoShop标签通讯测试/EBProject1.cmtp (7,483,558 B)
+适用范围：Inovance Easy Tag (Ethernet) (driver_id=627) 符号表工程（兼容 aver=471 与 aver=492）。
 """
 from __future__ import annotations
 
 from contextlib import contextmanager
 from types import MethodType
 
+from .emtp_safe_loader import resolve_section20_start
 from .siemens_535_compat import capture_st_ab_reloc_meta, relocate_st_ab_blob
 
 INOVANCE_627_DRIVER_ID = 627
@@ -38,16 +37,15 @@ def inovance_627_compat():
             utc_idx = buf.find(_UTC_SIG, sym_start)
             if utc_idx < 0:
                 raise RuntimeError("Inovance 627 符号表后未找到 (UTC 锚点") from exc
-            # 实证：06 00 (count) 位于 sym_start - 2；尾部为 ... 01 00 00 00 00 [ff fe ff 00] [e0 01 00 00] [ff fe ff 1f] "(UTC"
+            # 实证：06 00 (count) 位于 sym_start - 2；尾部自动兼容 aver=471 (13B) 与 aver=492 (5B)
             raw_start = sym_start - 2
-            utc_back = 15 if buf[utc_idx - 12 : utc_idx - 8] == b"\xff\xfe\xff\x00" else 7
-            sym_end = utc_idx - utc_back
+            sym_end, s20_start = resolve_section20_start(buf, utc_idx)
             blob = bytes(buf[raw_start:sym_end])
             obj._compat_inovance_627_blob = blob
-            obj._compat_inovance_627_tail = bytes(buf[sym_end : sym_end + 2])
+            obj._compat_inovance_627_tail = bytes(buf[sym_end:s20_start])
             obj._compat_inovance_627_orig_tag, obj._compat_inovance_627_tag_offsets = capture_st_ab_reloc_meta(ar, blob)
             obj.data_blocks = []
-            ar.pos = sym_end + 2
+            ar.pos = s20_start
             obj.serialize_to = MethodType(_write_port, obj)
 
     def _write_port(obj, ar):

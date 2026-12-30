@@ -19,7 +19,7 @@
       "status": "supported_create",
       "count": 16139,
       "best_source": {
-        "path": "samples/mt_iE_demo_800x480.emtp",
+        "path": "samples/sample_101.emtp",
         "window_id": 40,
         "win_obj_count": 2,
         "cls": "CPartObject"
@@ -32,7 +32,7 @@
       "status": "supported_create",
       "count": 3755,
       "best_source": {
-        "path": "samples/mt_iP_demo_1024x600.emtp",
+        "path": "samples/sample_102.emtp",
         "window_id": 33,
         "win_obj_count": 2,
         "cls": "CPartObject"
@@ -45,7 +45,7 @@
       "status": "supported_create",
       "count": 1669,
       "best_source": {
-        "path": "samples/地址标签库（四则运算-温度）-DemoProject.cmtp",
+        "path": "samples/sample_103.cmtp",
         "window_id": 4,
         "win_obj_count": 3,
         "cls": "CPartObject"
@@ -58,7 +58,7 @@
       "status": "supported_create",
       "count": 1287,
       "best_source": {
-        "path": "samples/mt_iE_demo_800x480.emtp",
+        "path": "samples/sample_101.emtp",
         "window_id": 12,
         "win_obj_count": 4,
         "cls": "CPartObject"
@@ -71,7 +71,7 @@
       "status": "supported_create",
       "count": 1256,
       "best_source": {
-        "path": "samples/mt_iE_demo_800x480.emtp",
+        "path": "samples/sample_101.emtp",
         "window_id": 15,
         "win_obj_count": 2,
         "cls": "CPartObject"
@@ -84,7 +84,7 @@
       "status": "supported_create",
       "count": 1252,
       "best_source": {
-        "path": "samples/cmt_svr_demo_1024x748.cmtp",
+        "path": "samples/sample_104.cmtp",
         "window_id": 4,
         "win_obj_count": 1,
         "cls": "CPartObject"
@@ -97,7 +97,7 @@
       "status": "unharvested",
       "count": 1233,
       "best_source": {
-        "path": "samples/cmt_svr_demo_1024x748.cmtp",
+        "path": "samples/sample_104.cmtp",
         "window_id": 2,
         "win_obj_count": 8,
         "cls": "CPartObject"
@@ -110,7 +110,7 @@
       "status": "supported_create",
       "count": 1047,
       "best_source": {
-        "path": "samples/mt_iE_demo_800x480.emtp",
+        "path": "samples/sample_101.emtp",
         "window_id": 210,
         "win_obj_count": 3,
         "cls": "CPartObject"
@@ -123,7 +123,7 @@
       "status": "supported_create",
       "count": 702,
       "best_source": {
-        "path": "samples/贪吃蛇0611(1).cmtp",
+        "path": "samples/sample_105.cmtp",
         "window_id": 12,
         "win_obj_count": 8,
         "cls": "CPartObject"
@@ -136,7 +136,7 @@
       "status": "supported_create",
       "count": 656,
       "best_source": {
-        "path": "samples/分期付款24期，带提前提醒功能.emtp",
+        "path": "samples/sample_106.emtp",
         "window_id": 103,
         "win_obj_count": 3,
         "cls": "CPartObject"
@@ -149,7 +149,7 @@
       "status": "known_read_only",
       "count": 368,
       "best_source": {
-        "path": "samples/mt_iP_demo_1024x600.emtp",
+        "path": "samples/sample_102.emtp",
         "window_id": 124,
         "win_obj_count": 2,
         "cls": "CPartObject"
@@ -162,7 +162,7 @@
       "status": "supported_create",
       "count": 346,
       "best_source": {
-        "path": "samples/mt_iP_demo_1024x600.emtp",
+        "path": "samples/sample_102.emtp",
         "window_id": 56,
         "win_obj_count": 19,
         "cls": "CPartObject"
@@ -175,7 +175,7 @@
       "status": "supported_create",
       "count": 160,
       "best_source": {
-        "path": "samples/cmt_svr_demo_1024x748.cmtp",
+        "path": "samples/sample_104.cmtp",
         "window_id": 10,
         "win_obj_count": 6,
         "cls": "CPartObject"
@@ -188,7 +188,7 @@
       "status": "supported_create",
       "count": 133,
       "best_source": {
-        "path": "samples/cmt_svr_demo_1024x748.cmtp",
+        "path": "samples/sample_104.cmtp",
         "window_id": 2,
         "win_obj_count": 8,
         "cls": "CPartObject"
@@ -201,7 +201,7 @@
       "status": "unharvested",
       "count": 122,
       "best_source": {
-        "path": "samples/圆饼图与滑动开关-DemoProject.cmtp",
+        "path": "samples/sample_107.cmtp",
         "window_id": 0,
         "win_obj_count": 1,
         "cls": "CPartObject"
@@ -214,7 +214,7 @@
       "status": "unharvested",
       "count": 116,
       "best_source": {
-        "path": "samples/mt_iE_demo_800x480.emtp",
+        "path": "samples/sample_101.emtp",
         "window_id": 80,
         "win_obj_count": 18,
         "cls": "CPartObject"
@@ -227,7 +227,7 @@
       "status": "unharvested",
       "count": 115,
       "best_source": {
-        "path": "samples/mt_iE_demo_800x480.emtp",
+        "path": "samples/sample_101.emtp",
         "window_id": 210,
         "win_obj_count": 3,
         "cls": "CPartObject"
@@ -240,7 +240,7 @@
       "status": "unharvested",
       "count": 95,
       "best_source": {
-        "path": "samples/mt_iP_demo_1024x600.emtp",
+        "path": "samples/sample_102.emtp",
         "window_id": 70,
         "win_obj_count": 28,
         "cls": "CPartObject"
@@ -253,7 +253,7 @@
       "status": "native_profile_remap",
       "count": 92,
       "best_source": {
-        "path": "samples/数据群组显示-DemoProject.cmtp",
+        "path": "samples/sample_108.cmtp",
         "window_id": 72,
         "win_obj_count": 8,
         "cls": "CPartObject"
@@ -266,7 +266,7 @@
       "status": "unharvested",
       "count": 79,
       "best_source": {
-        "path": "samples/数据群组显示-DemoProject.cmtp",
+        "path": "samples/sample_108.cmtp",
         "window_id": 76,
         "win_obj_count": 24,
         "cls": "CPartObject"
@@ -279,7 +279,7 @@
       "status": "unharvested",
       "count": 64,
       "best_source": {
-        "path": "samples/数字华容道.cmtp",
+        "path": "samples/sample_109.cmtp",
         "window_id": 11,
         "win_obj_count": 3,
         "cls": "CPartObject"
@@ -292,7 +292,7 @@
       "status": "known_read_only",
       "count": 61,
       "best_source": {
-        "path": "samples/贪吃蛇0611(1).cmtp",
+        "path": "samples/sample_105.cmtp",
         "window_id": 11,
         "win_obj_count": 2,
         "cls": "CPartObject"
@@ -305,7 +305,7 @@
       "status": "known_read_only",
       "count": 54,
       "best_source": {
-        "path": "samples/mt_iP_demo_1024x600.emtp",
+        "path": "samples/sample_102.emtp",
         "window_id": 12,
         "win_obj_count": 7,
         "cls": "CPartObject"
@@ -318,7 +318,7 @@
       "status": "unharvested",
       "count": 33,
       "best_source": {
-        "path": "samples/数据群组显示-DemoProject.cmtp",
+        "path": "samples/sample_108.cmtp",
         "window_id": 80,
         "win_obj_count": 5,
         "cls": "CPartObject"
@@ -331,7 +331,7 @@
       "status": "unharvested",
       "count": 25,
       "best_source": {
-        "path": "samples/圆饼图与滑动开关-DemoProject.cmtp",
+        "path": "samples/sample_107.cmtp",
         "window_id": 1,
         "win_obj_count": 1,
         "cls": "CPartObject"
@@ -344,7 +344,7 @@
       "status": "native_profile_remap",
       "count": 22,
       "best_source": {
-        "path": "samples/cmt_svr_demo_1024x748.cmtp",
+        "path": "samples/sample_104.cmtp",
         "window_id": 32,
         "win_obj_count": 13,
         "cls": "CPartObject"
@@ -357,7 +357,7 @@
       "status": "unharvested",
       "count": 16,
       "best_source": {
-        "path": "samples/动态设定EM文件名-DemoProject.cmtp",
+        "path": "samples/sample_110.cmtp",
         "window_id": 82,
         "win_obj_count": 5,
         "cls": "CPartObject"
@@ -370,7 +370,7 @@
       "status": "unharvested",
       "count": 14,
       "best_source": {
-        "path": "samples/USB存储ID分区-DemoProject.cmtp",
+        "path": "samples/sample_111.cmtp",
         "window_id": 10,
         "win_obj_count": 24,
         "cls": "CPartObject"
@@ -383,7 +383,7 @@
       "status": "unharvested",
       "count": 12,
       "best_source": {
-        "path": "samples/cmt_svr_demo_1024x748.cmtp",
+        "path": "samples/sample_104.cmtp",
         "window_id": 51,
         "win_obj_count": 3,
         "cls": "CPartObject"
@@ -396,7 +396,7 @@
       "status": "unharvested",
       "count": 12,
       "best_source": {
-        "path": "samples/cmt_svr_demo_1024x748.cmtp",
+        "path": "samples/sample_104.cmtp",
         "window_id": 23,
         "win_obj_count": 27,
         "cls": "CPartObject"
@@ -409,7 +409,7 @@
       "status": "native_profile_ready",
       "count": 10,
       "best_source": {
-        "path": "samples/事件登录（确认弹窗）-DemoProject.cmtp",
+        "path": "samples/sample_112.cmtp",
         "window_id": 10,
         "win_obj_count": 7,
         "cls": "CPartObject"
@@ -422,7 +422,7 @@
       "status": "native_profile_ready",
       "count": 8,
       "best_source": {
-        "path": "samples/cmt_svr_demo_1024x748.cmtp",
+        "path": "samples/sample_104.cmtp",
         "window_id": 49,
         "win_obj_count": 14,
         "cls": "CPartObject"
@@ -435,7 +435,7 @@
       "status": "unharvested",
       "count": 8,
       "best_source": {
-        "path": "samples/mt_iE_demo_800x480.emtp",
+        "path": "samples/sample_101.emtp",
         "window_id": 3,
         "win_obj_count": 2,
         "cls": "CPartObject"
@@ -448,7 +448,7 @@
       "status": "native_profile_ready",
       "count": 6,
       "best_source": {
-        "path": "samples/mt_iP_demo_1024x600.emtp",
+        "path": "samples/sample_102.emtp",
         "window_id": 28,
         "win_obj_count": 53,
         "cls": "CPartObject"
@@ -461,7 +461,7 @@
       "status": "unharvested",
       "count": 6,
       "best_source": {
-        "path": "samples/分期付款24期，带提前提醒功能.emtp",
+        "path": "samples/sample_106.emtp",
         "window_id": 4,
         "win_obj_count": 6,
         "cls": "CPartObject"
@@ -474,7 +474,7 @@
       "status": "native_profile_ready",
       "count": 6,
       "best_source": {
-        "path": "samples/高级安全demo(1).cmtp",
+        "path": "samples/sample_113.cmtp",
         "window_id": 72,
         "win_obj_count": 11,
         "cls": "CPartObject"
@@ -487,7 +487,7 @@
       "status": "unharvested",
       "count": 5,
       "best_source": {
-        "path": "samples/mt_iP_demo_1024x600.emtp",
+        "path": "samples/sample_102.emtp",
         "window_id": 1,
         "win_obj_count": 1,
         "cls": "CPartObject"
@@ -500,7 +500,7 @@
       "status": "unharvested",
       "count": 5,
       "best_source": {
-        "path": "samples/USB存储ID分区-DemoProject.cmtp",
+        "path": "samples/sample_111.cmtp",
         "window_id": 10,
         "win_obj_count": 24,
         "cls": "CPartObject"
@@ -513,7 +513,7 @@
       "status": "unharvested",
       "count": 5,
       "best_source": {
-        "path": "samples/动态设定排程时间-DemoProject.cmtp",
+        "path": "samples/sample_114.cmtp",
         "window_id": 0,
         "win_obj_count": 2,
         "cls": "CPartObject"
@@ -526,7 +526,7 @@
       "status": "unharvested",
       "count": 5,
       "best_source": {
-        "path": "samples/cmt_svr_demo_1024x748.cmtp",
+        "path": "samples/sample_104.cmtp",
         "window_id": 23,
         "win_obj_count": 27,
         "cls": "CPartObject"
@@ -539,7 +539,7 @@
       "status": "native_profile_ready",
       "count": 4,
       "best_source": {
-        "path": "samples/mt_iP_demo_1024x600.emtp",
+        "path": "samples/sample_102.emtp",
         "window_id": 25,
         "win_obj_count": 9,
         "cls": "CPartObject"
@@ -552,7 +552,7 @@
       "status": "unharvested",
       "count": 4,
       "best_source": {
-        "path": "samples/数据群组显示-DemoProject.cmtp",
+        "path": "samples/sample_108.cmtp",
         "window_id": 10,
         "win_obj_count": 35,
         "cls": "CPartObject"
@@ -565,7 +565,7 @@
       "status": "native_profile_ready",
       "count": 4,
       "best_source": {
-        "path": "samples/cmt_svr_demo_1024x748.cmtp",
+        "path": "samples/sample_104.cmtp",
         "window_id": 26,
         "win_obj_count": 22,
         "cls": "CPartObject"
@@ -578,7 +578,7 @@
       "status": "unharvested",
       "count": 3,
       "best_source": {
-        "path": "samples/cmt_svr_demo_1024x748.cmtp",
+        "path": "samples/sample_104.cmtp",
         "window_id": 45,
         "win_obj_count": 70,
         "cls": "CPartObject"
@@ -591,7 +591,7 @@
       "status": "unharvested",
       "count": 3,
       "best_source": {
-        "path": "samples/动态刻度元件-DemoProject.emtp",
+        "path": "samples/sample_115.emtp",
         "window_id": 10,
         "win_obj_count": 32,
         "cls": "CPartObject"
@@ -604,7 +604,7 @@
       "status": "unharvested",
       "count": 3,
       "best_source": {
-        "path": "samples/DEM-0012-Sz-22003-刷卡登录解决方案_cMT X_V2.1A.cmtp",
+        "path": "samples/sample_116.cmtp",
         "window_id": 78,
         "win_obj_count": 35,
         "cls": "CPartObject"
@@ -617,7 +617,7 @@
       "status": "unharvested",
       "count": 2,
       "best_source": {
-        "path": "samples/媒体播放器-DemoProject.cmtp",
+        "path": "samples/sample_117.cmtp",
         "window_id": 10,
         "win_obj_count": 3,
         "cls": "CPartObject"
@@ -630,7 +630,7 @@
       "status": "unharvested",
       "count": 2,
       "best_source": {
-        "path": "samples/mt_iE_demo_480x272.emtp",
+        "path": "samples/sample_118.emtp",
         "window_id": 20,
         "win_obj_count": 4,
         "cls": "CPartObject"
@@ -643,7 +643,7 @@
       "status": "unharvested",
       "count": 2,
       "best_source": {
-        "path": "samples/PDF检视器-DemoProject.cmtp",
+        "path": "samples/sample_119.cmtp",
         "window_id": 10,
         "win_obj_count": 4,
         "cls": "CPartObject"
@@ -656,7 +656,7 @@
       "status": "unharvested",
       "count": 1,
       "best_source": {
-        "path": "samples/25-26#网络摄像头Demo.cmtp",
+        "path": "samples/sample_120.cmtp",
         "window_id": 10,
         "win_obj_count": 9,
         "cls": "CPartObject"
@@ -669,7 +669,7 @@
       "status": "unharvested",
       "count": 1,
       "best_source": {
-        "path": "samples/图片检视-DemoProject.cmtp",
+        "path": "samples/sample_121.cmtp",
         "window_id": 10,
         "win_obj_count": 5,
         "cls": "CPartObject"
@@ -682,7 +682,7 @@
       "status": "unharvested",
       "count": 1,
       "best_source": {
-        "path": "samples/圆饼图与滑动开关-DemoProject.cmtp",
+        "path": "samples/sample_107.cmtp",
         "window_id": 10,
         "win_obj_count": 27,
         "cls": "CPartObject"
@@ -695,7 +695,7 @@
       "status": "unharvested",
       "count": 1,
       "best_source": {
-        "path": "samples/PDF检视器-DemoProject.cmtp",
+        "path": "samples/sample_119.cmtp",
         "window_id": 10,
         "win_obj_count": 4,
         "cls": "CPartObject"
@@ -708,7 +708,7 @@
       "status": "unharvested",
       "count": 1,
       "best_source": {
-        "path": "samples/条形码扫描仪（手机安卓端扫描）-DemoProject.cmtp",
+        "path": "samples/sample_122.cmtp",
         "window_id": 10,
         "win_obj_count": 26,
         "cls": "CPartObject"
@@ -717,146 +717,146 @@
   ],
   "failed_samples": [
     {
-      "file": "VNC Viewer-DemoProject.cmtp",
-      "path": "samples/VNC Viewer-DemoProject.cmtp",
+      "file": "sample_001.cmtp",
+      "path": "samples/sample_002.cmtp",
       "reason_category": "carchive_class_tag_mismatch",
       "error": "CArchiveError: Expected class tag (0x8000|idx) at 0x19ADCD, got 0x0001"
     },
     {
-      "file": "XY曲线绘图-DemoProject.cmtp",
-      "path": "samples/XY曲线绘图-DemoProject.cmtp",
+      "file": "sample_003.cmtp",
+      "path": "samples/sample_004.cmtp",
       "reason_category": "carchive_object_ref_out_of_range",
       "error": "CArchiveError: Class index 1311 out of range (1..1298) at 0x77210D"
     },
     {
-      "file": "D3.刷卡登录_cMT X_V3.0A.cmtp",
-      "path": "samples/D3.刷卡登录_cMT X_V3.0A.cmtp",
+      "file": "sample_005.cmtp",
+      "path": "samples/sample_006.cmtp",
       "reason_category": "carchive_object_ref_out_of_range",
       "error": "CArchiveError: Class index 23 out of range (1..20) at 0x62683C"
     },
     {
-      "file": "D3.刷卡登录_cMT X_V3.0A_6.07.02.246.cmtp",
-      "path": "samples/D3.刷卡登录_cMT X_V3.0A_6.07.02.246.cmtp",
+      "file": "sample_007.cmtp",
+      "path": "samples/sample_008.cmtp",
       "reason_category": "carchive_class_tag_mismatch",
       "error": "CArchiveError: Expected class tag (0x8000|idx) at 0x621D6A, got 0x0001"
     },
     {
-      "file": "触发条件-DemoProject.cmtp",
-      "path": "samples/触发条件-DemoProject.cmtp",
+      "file": "sample_009.cmtp",
+      "path": "samples/sample_010.cmtp",
       "reason_category": "carchive_object_ref_out_of_range",
       "error": "CArchiveError: Class index 32597 out of range (1..5) at 0x613F7A"
     },
     {
-      "file": "动态绘图-DemoProject.cmtp",
-      "path": "samples/动态绘图-DemoProject.cmtp",
+      "file": "sample_011.cmtp",
+      "path": "samples/sample_012.cmtp",
       "reason_category": "carchive_class_tag_mismatch",
       "error": "CArchiveError: Expected class tag (0x8000|idx) at 0x19C514, got 0x0000"
     },
     {
-      "file": "动作触发-DemoProject.cmtp",
-      "path": "samples/动作触发-DemoProject.cmtp",
+      "file": "sample_013.cmtp",
+      "path": "samples/sample_014.cmtp",
       "reason_category": "carchive_object_ref_out_of_range",
       "error": "CArchiveError: Class index 128 out of range (1..4) at 0x705E29"
     },
     {
-      "file": "复合式多功能按钮（历史数据上传至FTP）-DemoProject.cmtp",
-      "path": "samples/复合式多功能按钮（历史数据上传至FTP）-DemoProject.cmtp",
+      "file": "sample_015.cmtp",
+      "path": "samples/sample_016.cmtp",
       "reason_category": "carchive_class_tag_mismatch",
       "error": "CArchiveError: Expected class tag (0x8000|idx) at 0x69D023, got 0x0A00"
     },
     {
-      "file": "历史数据-自定义文件管理-DemoProject.cmtp",
-      "path": "samples/历史数据-自定义文件管理-DemoProject.cmtp",
+      "file": "sample_017.cmtp",
+      "path": "samples/sample_018.cmtp",
       "reason_category": "carchive_object_ref_out_of_range",
       "error": "CArchiveError: Object ref 0x4C00 out of range (1..1231) at 0x7EB42F"
     },
     {
-      "file": "流动块-DemoProject.cmtp",
-      "path": "samples/流动块-DemoProject.cmtp",
+      "file": "sample_019.cmtp",
+      "path": "samples/sample_020.cmtp",
       "reason_category": "carchive_class_tag_mismatch",
       "error": "CArchiveError: Expected class tag (0x8000|idx) at 0x66FDEB, got 0x0000"
     },
     {
-      "file": "趋势图显示-DemoProject.cmtp",
-      "path": "samples/趋势图显示-DemoProject.cmtp",
+      "file": "sample_021.cmtp",
+      "path": "samples/sample_022.cmtp",
       "reason_category": "carchive_object_ref_out_of_range",
       "error": "CArchiveError: Object ref 0x0001 points to class CPartObject at 0x79C0FC"
     },
     {
-      "file": "事件登录（次数统计）-DemoProject.cmtp",
-      "path": "samples/事件登录（次数统计）-DemoProject.cmtp",
+      "file": "sample_023.cmtp",
+      "path": "samples/sample_024.cmtp",
       "reason_category": "carchive_object_ref_out_of_range",
       "error": "CArchiveError: Class index 128 out of range (1..47) at 0x465567"
     },
     {
-      "file": "D56.威纶通SQL数据库功能应用示例.cmtp",
-      "path": "samples/D56.威纶通SQL数据库功能应用示例.cmtp",
+      "file": "sample_025.cmtp",
+      "path": "samples/sample_026.cmtp",
       "reason_category": "carchive_truncated_or_extra_section",
       "error": "CArchiveError: EOF reading 2 bytes at 0xB20DB (len=0xB20DB)"
     },
     {
-      "file": "JS_基础示例.cmtp",
-      "path": "samples/JS_基础示例.cmtp",
+      "file": "sample_027.cmtp",
+      "path": "samples/sample_028.cmtp",
       "reason_category": "carchive_class_tag_mismatch",
       "error": "CArchiveError: Expected class tag (0x8000|idx) at 0x85DBBE, got 0x0100"
     },
     {
-      "file": "历史资料.cmtp",
-      "path": "samples/历史资料.cmtp",
+      "file": "sample_029.cmtp",
+      "path": "samples/sample_030.cmtp",
       "reason_category": "carchive_object_ref_out_of_range",
       "error": "CArchiveError: Class index 19 out of range (1..15) at 0x703250"
     },
     {
-      "file": "02-多屏互锁-A屏-进阶.cmtp",
-      "path": "samples/02-多屏互锁-A屏-进阶.cmtp",
+      "file": "sample_031.cmtp",
+      "path": "samples/sample_032.cmtp",
       "reason_category": "carchive_class_tag_mismatch",
       "error": "CArchiveError: Expected class tag (0x8000|idx) at 0x5D05BF, got 0x040F"
     },
     {
-      "file": "02-多屏互锁-A屏-进阶_6.08.01.579.cmtp",
-      "path": "samples/02-多屏互锁-A屏-进阶_6.08.01.579.cmtp",
+      "file": "sample_033.cmtp",
+      "path": "samples/sample_034.cmtp",
       "reason_category": "carchive_object_ref_out_of_range",
       "error": "CArchiveError: Class index 32766 out of range (1..17) at 0x5CFC52"
     },
     {
-      "file": "02-多屏互锁-B屏-进阶.cmtp",
-      "path": "samples/02-多屏互锁-B屏-进阶.cmtp",
+      "file": "sample_035.cmtp",
+      "path": "samples/sample_036.cmtp",
       "reason_category": "carchive_class_tag_mismatch",
       "error": "CArchiveError: Expected class tag (0x8000|idx) at 0x5D05BF, got 0x040F"
     },
     {
-      "file": "02-多屏互锁-B屏-进阶_6.08.01.579.cmtp",
-      "path": "samples/02-多屏互锁-B屏-进阶_6.08.01.579.cmtp",
+      "file": "sample_037.cmtp",
+      "path": "samples/sample_038.cmtp",
       "reason_category": "carchive_object_ref_out_of_range",
       "error": "CArchiveError: Class index 32766 out of range (1..17) at 0x5CFC52"
     },
     {
-      "file": "威纶通条形码扫描demo.cmtp",
-      "path": "samples/威纶通条形码扫描demo.cmtp",
+      "file": "sample_039.cmtp",
+      "path": "samples/sample_040.cmtp",
       "reason_category": "carchive_object_ref_out_of_range",
       "error": "CArchiveError: Object ref 0x0001 points to class CPartObject at 0x9682BF"
     },
     {
-      "file": "打地鼠.cmtp",
-      "path": "samples/打地鼠.cmtp",
+      "file": "sample_041.cmtp",
+      "path": "samples/sample_042.cmtp",
       "reason_category": "carchive_object_ref_out_of_range",
       "error": "CArchiveError: Class index 17920 out of range (1..598) at 0x488426"
     },
     {
-      "file": "D4.指纹登录_cMT X_V1.0.cmtp",
-      "path": "samples/D4.指纹登录_cMT X_V1.0.cmtp",
+      "file": "sample_043.cmtp",
+      "path": "samples/sample_044.cmtp",
       "reason_category": "carchive_truncated_or_extra_section",
       "error": "CArchiveError: EOF reading 40842 bytes at 0x6E8A07 (len=0x6E9DC5)"
     },
     {
-      "file": "配方数据库.cmtp",
-      "path": "samples/配方数据库.cmtp",
+      "file": "sample_045.cmtp",
+      "path": "samples/sample_046.cmtp",
       "reason_category": "carchive_truncated_or_extra_section",
       "error": "CArchiveError: EOF reading 26478 bytes at 0x71CF8D (len=0x71EAC8)"
     },
     {
-      "file": "飞机大战-0619-图片替换.cmtp",
-      "path": "samples/飞机大战-0619-图片替换.cmtp",
+      "file": "sample_047.cmtp",
+      "path": "samples/sample_048.cmtp",
       "reason_category": "carchive_class_tag_mismatch",
       "error": "CArchiveError: Expected class tag (0x8000|idx) at 0x2CFD48, got 0x0000"
     }

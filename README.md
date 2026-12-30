@@ -1,8 +1,14 @@
 # AutoHMI-Open
 
-> **Offline Industrial HMI Engineering Workbench, Clean-Room Binary Codec, Multi-Brand PLC Tag Importer & AI FAE Toolkit (v1.1.0)**
+> **Offline Industrial HMI Engineering Workbench, Clean-Room Binary Codec, Multi-Brand PLC Tag Importer & AI FAE Toolkit (v1.1.1)**
 >
-> **离线工业 HMI 工程工作台、洁净室二进制编解码引擎、多品牌 PLC 标签直读与 AI 工控体检工具链（v1.1.0）**
+> **离线工业 HMI 工程工作台、洁净室二进制编解码引擎、多品牌 PLC 标签直读与 AI 工控体检工具链（v1.1.1）**
+
+### Highlights in v1.1.1 / v1.1.1 核心升级亮点
+- **Cross-Version Symbolic Safe Loader (`aver=471 & 492`)**: Unified `load_emtp_safe()` + `resolve_section20_start()` covering all 5 symbolic PLC drivers (`535/277/627/445/121`) with rollback-safe `exotic_wtk_read_guard()`.
+- **Composable Atomic HMI Restyle Engine (`whmi_restyle_engine.py`)**: 6 zero-hardcoded atomic APIs for lossless structural restyling of existing HMI projects (underlay-safe backdrop injection, `1×1` BMP placeholder protection, strict `state_count` skinning, unused `LW` + periodic macro sequence animation, and `sec11` CJK font hardening).
+- **Multiset Binding Conservation Gate**: `diff_bindings(..., mode="multiset", authorized_added=...)` verifies 100% PLC binding conservation even when inserting zero-binding visual layers.
+- **Compliance & Desensitization Hardening**: Added dedicated [LEGAL_AND_COMPLIANCE.md](LEGAL_AND_COMPLIANCE.md) covering Clean-Room boundaries, trademark fair use, user-supplied key policy, and industrial equipment safety disclaimers.
 
 ### Highlights in v1.1.0 / v1.1.0 核心升级亮点
 - **34 Curated + 94 Harvested PLC Drivers**: Ethernet + COM1..3 (11 serial baud rates) + Modbus Server + multi-PLC per screen.
@@ -15,7 +21,7 @@
 > ### ⚠️ Disclaimer / 免责声明
 >
 > **AutoHMI-Open** is an **independent, Clean-Room open-source research and industrial engineering auxiliary project** released under the MIT License.
-> - This project is **NOT affiliated with, endorsed by, or sponsored by Weintek Labs., Inc. (威纶通), Siemens, Omron, Rockwell Automation, Inovance, CODESYS, or Bosch/Syntegon**. All product names, model numbers, and trademarks belong to their respective owners and are referenced solely for interoperability.
+> - This project is **NOT affiliated with, endorsed by, or sponsored by Weintek Labs., Inc. (威纶通), Siemens, Omron, Rockwell Automation, Inovance, CODESYS, or any pharmaceutical or industrial equipment OEM**. All product names, model numbers, and trademarks belong to their respective owners and are referenced solely for interoperability.
 > - This repository contains **ZERO vendor manuals, ZERO proprietary binaries/DLLs/EXEs, ZERO copyrighted project templates, ZERO encryption keys, and ZERO customer engineering files**.
 > - Optional integration features (such as reading encrypted `.cmtp` containers or invoking a locally installed compiler) operate strictly on user-supplied environment variables, user-owned files, and legally installed software on the user's own machine.
 
@@ -72,7 +78,7 @@ python scripts/gate_check.py
 
 ### Option 3: Windows Portable Executable / 离线便携版
 
-Download `AutoHMI-Open-v1.0.0-win64-portable.zip` from GitHub Releases (clean build containing zero vendor manuals and zero templates), unzip, and run `AutoHMI-Open.exe`, or build your own locally:
+Download `AutoHMI-Open-v1.1.1-win64-portable.zip` from GitHub Releases (clean build containing zero vendor manuals and zero templates), unzip, and run `AutoHMI-Open.exe`, or build your own locally:
 
 ```powershell
 python scripts/build_release.py
@@ -96,6 +102,7 @@ python scripts/build_release.py
 ```text
 AutoHMI-Open/
 ├── LICENSE                             # MIT License
+├── LEGAL_AND_COMPLIANCE.md             # Legal, trademark & industrial safety notice
 ├── README.md                           # Documentation & compatibility tiers
 ├── CHANGELOG.md                        # Version history
 ├── studio/

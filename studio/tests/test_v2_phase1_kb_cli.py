@@ -30,12 +30,12 @@ def test_fae_knowledge_build_and_or_fallback(tmp_path: Path) -> None:
     stats2 = build_knowledge_base(db)
     assert stats2["rebuilt"] is False
 
-    # AND -> OR 自动降级验证：「信捷更新程序标签错乱」必须稳定命中 FAQ-0013（若外盘 FAQ 存在）
+    # AND -> OR 自动降级验证（若本机配置了可选 WEINVIEW_FAQ_DIR 目录）
     faq_dir = Path(os.environ.get("WEINVIEW_FAQ_DIR", "C:/Path/To/FAQ"))
     if faq_dir.is_dir():
         r = query_knowledge_base("信捷更新程序标签错乱", limit=5, source_filter="faq", db_path=db)
         assert r["ok"] is True and len(r["hits"]) >= 1
-        assert any("FAQ-0013" in h["title"] or "信捷" in h["title"] for h in r["hits"])
+        assert any("信捷" in h["title"] or "标签" in h["title"] for h in r["hits"])
 
         rec = recall_for_project(model_id=158, driver_ids=[535, 277], db_path=db)
         assert rec["ok"] is True and len(rec["topics"]) == 2

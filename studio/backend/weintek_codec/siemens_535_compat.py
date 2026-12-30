@@ -1,10 +1,7 @@
 # -*- coding: utf-8 -*-
 """driver_id=535 (Siemens S7-1200/S7-1500 S7CommPlus, Symbolic Addressing) 符号树 PID 安全透传兼容层。
 
-实证样本（EBPro 6.10.02.497）：
-  - siemens_tia/evaluation_ap19/EBProject1.cmtp (205 B, 2×stABStructInfo)
-  - siemens_tia/sorting_ap21/EBProject1.cmtp    (704 B, 3×stABStructInfo)
-  - siemens_tia/PLC_10/EBProject1.cmtp          (257,365 B, 345×stABStructInfo + CDataLog 11B 扩展头 + 2×CEventLog)
+适用范围：Siemens S7-1200/S7-1500 S7CommPlus 符号表工程（含 stABStructInfo PID 重定位，兼容 aver=471/492）。
 
 核心二进制原理：
   1. 535 符号树内部包含 N 个 MFC CArchive `stABStructInfo` 块，每个块以 2B 类标签 `0x8000 | pid(stABStructInfo)`
@@ -18,6 +15,8 @@ from __future__ import annotations
 import struct
 from contextlib import contextmanager
 from types import MethodType
+
+from .emtp_safe_loader import resolve_section20_start
 
 SIEMENS_535_DRIVER_ID = 535
 SIEMENS_535_DEV_NAME = "Siemens S7-1200/S7-1500 (S7CommPlus, Symbolic Addressing) (Ethernet)"
@@ -176,13 +175,13 @@ def siemens_535_compat():
         utc_idx = buf.find(_UTC_SIG, sym_start)
         if utc_idx < 0:
             raise RuntimeError("Siemens 535 符号树后未找到 (UTC 锚点")
-        if sym_start + 7 > utc_idx:
-            raise RuntimeError("Siemens 535 符号树边界异常（sym_start >= utc_idx - 7）")
-        sym_end = utc_idx - 7
+        sym_end, s20_start = resolve_section20_start(buf, utc_idx)
+        if sym_start > sym_end:
+            raise RuntimeError(f"Siemens 535 符号树边界异常（sym_start={sym_start} > sym_end={sym_end}）")
         raw_start = sym_start - 4
         blob = bytes(buf[raw_start:sym_end])
         obj._compat_siemens_535_blob = blob
-        obj._compat_siemens_535_tail = bytes(buf[sym_end : utc_idx - 5])
+        obj._compat_siemens_535_tail = bytes(buf[sym_end:s20_start])
 
         # 记录原始 stABStructInfo 类 PID 及其全部块头偏移，供增量改窗后精确重定位
         orig_pid = _find_st_ab_pid_in_reader(ar)
@@ -194,7 +193,7 @@ def siemens_535_compat():
             obj._compat_siemens_535_orig_tag = None
             obj._compat_siemens_535_tag_offsets = []
 
-        ar.pos = utc_idx - 5
+        ar.pos = s20_start
         obj.serialize_to = MethodType(_write_port, obj)
 
     def _write_port(obj, aw):

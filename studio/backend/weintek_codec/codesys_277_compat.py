@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """driver_id=277 (CODESYS V3 Ethernet) 符号块原字节透传兼容层。
 
-收编自 experiments/out/prod_3169x/codesys_277_compat.py。
-实证 reg_type 常量来源：export_probe_cMT3105X.cmtp 与 cmt3169x_25d_twin.cmtp。
+适用范围：CODESYS V3 (Ethernet) (driver_id=277) 符号表工程（支持 aver=471 与 aver=492 无损透传）。
 """
 from __future__ import annotations
 
 from contextlib import contextmanager
 from types import MethodType
 
+from .emtp_safe_loader import resolve_section20_start
 from .siemens_535_compat import capture_st_ab_reloc_meta, relocate_st_ab_blob
 
 CODESYS_DRIVER_ID = 277
@@ -51,14 +51,13 @@ def codesys_277_compat():
             utc_idx = buf.find(utc_sig, sym_start)
             if utc_idx < 0:
                 raise RuntimeError("CODESYS 277 符号块后未找到 (UTC 锚点") from exc
-            # "(UTC..." 前为 ff fe ff <len> (4B)，再往前 1B 为 s20.b_1864 (0x00)，再往前 2B 为 empty data_blocks count (0x0000)
-            sym_end = utc_idx - 7
+            sym_end, s20_start = resolve_section20_start(buf, utc_idx)
             blob = bytes(buf[sym_start:sym_end])
             obj._compat_codesys_blob = blob
-            obj._compat_codesys_data_blocks_tail = bytes(buf[sym_end : utc_idx - 5])
+            obj._compat_codesys_data_blocks_tail = bytes(buf[sym_end:s20_start])
             obj._compat_codesys_orig_tag, obj._compat_codesys_tag_offsets = capture_st_ab_reloc_meta(ar, blob)
             obj.data_blocks = []
-            ar.pos = utc_idx - 5
+            ar.pos = s20_start
             obj.serialize_to = MethodType(_write_port, obj)
 
     def _write_port(obj, ar):

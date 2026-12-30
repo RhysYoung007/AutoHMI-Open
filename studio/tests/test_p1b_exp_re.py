@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import struct
+import pytest
 import sys
 from pathlib import Path
 
@@ -22,9 +23,11 @@ from studio.backend.weintek_codec.window_insert_compat import (
 from studio.backend.weintek_codec.window_slots import parse_project_layout
 
 TPL_1920 = ROOT / "assets" / "templates" / "template_1920x1080.cmtp"
-COATER_CMTP = next((ROOT / "demo").rglob("*涂布机*.cmtp"))
+COATER_CMTP = next((ROOT / "demo").rglob("*.cmtp"), None) if (ROOT / "demo").is_dir() else None
+HAS_P1B_SAMPLES = TPL_1920.is_file() and COATER_CMTP is not None and COATER_CMTP.is_file()
 
 
+@pytest.mark.skipif(not HAS_P1B_SAMPLES, reason="requires user-supplied local .cmtp samples")
 def test_exp_re_01_pt45_dynamic_offset_fmt492_vs_493() -> None:
     tpl_ly = parse_project_layout(unpack_file(TPL_1920).stream, archive_version=492, is_cmt_model=True)
     coat_ly = parse_project_layout(unpack_file(COATER_CMTP).stream, archive_version=492, is_cmt_model=True)
@@ -47,6 +50,7 @@ def test_exp_re_01_pt45_dynamic_offset_fmt492_vs_493() -> None:
     assert patched[t_off + 16 : t_off + 20] == bytes([0x00, 0x11, 0x22, 0x33])
 
 
+@pytest.mark.skipif(not HAS_P1B_SAMPLES, reason="requires user-supplied local .cmtp samples")
 def test_exp_re_01_insert_window_slot_compat_roundtrip() -> None:
     for path, include_bg in ((TPL_1920, False), (TPL_1920, True), (COATER_CMTP, False), (COATER_CMTP, True)):
         cf = unpack_file(path)
@@ -66,6 +70,7 @@ def test_exp_re_01_insert_window_slot_compat_roundtrip() -> None:
         assert len(after.business_window_ids) == len(before.business_window_ids) + 1
 
 
+@pytest.mark.skipif(not HAS_P1B_SAMPLES, reason="requires user-supplied local .cmtp samples")
 def test_exp_re_02_coater_pictures_and_underlay() -> None:
     cf = unpack_file(COATER_CMTP)
     arch = read_weintek_archive(COATER_CMTP)

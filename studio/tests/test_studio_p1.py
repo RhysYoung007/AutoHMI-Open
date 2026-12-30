@@ -12,7 +12,7 @@ from studio.backend.ir_schema import audit_ir, make_empty_ir
 from studio.backend.layout_resize import resize_preview
 from studio.backend.plugins import build_default_registry
 
-ROOT = Path(r"C:/Path/To/AutoHMI-Open")
+ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 DEMO_COATING = (
     ROOT

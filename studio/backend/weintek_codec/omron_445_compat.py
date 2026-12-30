@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """driver_id=445 (OMRON EtherNet/IP (NJ/NX Series)) 符号表原字节透传兼容层。
 
-实证样本（EBPro 6.10.02.497）：
-  - omron_smc2/EBProject1.cmtp (含 VAR://Test_Start 等 8 个导入标签，518 B 符号表块)
+适用范围：OMRON EtherNet/IP (NJ/NX Series) (driver_id=445) 符号表工程（兼容 aver=471/492）。
 """
 from __future__ import annotations
 
 from contextlib import contextmanager
 from types import MethodType
 
+from .emtp_safe_loader import resolve_section20_start
 from .siemens_535_compat import capture_st_ab_reloc_meta, relocate_st_ab_blob
 
 OMRON_445_DRIVER_ID = 445
@@ -37,15 +37,15 @@ def omron_445_compat():
             utc_idx = buf.find(_UTC_SIG, sym_start)
             if utc_idx < 0:
                 raise RuntimeError("OMRON 445 符号表后未找到 (UTC 锚点") from exc
-            sym_end = utc_idx - 7
+            sym_end, s20_start = resolve_section20_start(buf, utc_idx)
             # 往前包含 2B count 字节（位于 sym_start - 2）以便完整回写
             raw_start = sym_start - 2
             blob = bytes(buf[raw_start:sym_end])
             obj._compat_omron_445_blob = blob
-            obj._compat_omron_445_tail = bytes(buf[sym_end : utc_idx - 5])
+            obj._compat_omron_445_tail = bytes(buf[sym_end:s20_start])
             obj._compat_omron_445_orig_tag, obj._compat_omron_445_tag_offsets = capture_st_ab_reloc_meta(ar, blob)
             obj.data_blocks = []
-            ar.pos = utc_idx - 5
+            ar.pos = s20_start
             obj.serialize_to = MethodType(_write_port, obj)
 
     def _write_port(obj, ar):

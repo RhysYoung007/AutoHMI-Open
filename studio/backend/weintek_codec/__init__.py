@@ -42,6 +42,13 @@ from .rockwell_121_compat import (
 from contextlib import ExitStack, contextmanager
 from typing import Any
 
+from .emtp_safe_loader import (
+    EXOTIC_WTK_PART_TYPES,
+    emtp_safe_compat,
+    exotic_wtk_read_guard,
+    load_emtp_safe,
+    resolve_section20_start,
+)
 from .inovance_627_compat import (
     INOVANCE_627_DEV_NAME,
     INOVANCE_627_DRIVER_ID,
@@ -167,6 +174,7 @@ __all__ = [
     "PictureLibraryResult",
     "ProjectLayout",
     "RECIPE_VIEW_CALIBRATION_META",
+    "EXOTIC_WTK_PART_TYPES",
     "RawImageEntry",
     "Reader",
     "RecipeFieldInfo",
@@ -178,6 +186,8 @@ __all__ = [
     "codesys_277_compat",
     "compute_archive_version",
     "detect_operation_log_enabled",
+    "emtp_safe_compat",
+    "exotic_wtk_read_guard",
     "export_extracted_pngs",
     "extract_native_pt45_safe",
     "extract_picture_library",
@@ -185,6 +195,7 @@ __all__ = [
     "get_driver_spec",
     "insert_empty_window_slot",
     "insert_window_slot_compat",
+    "load_emtp_safe",
     "locate_pt45_rect_offset",
     "match_driver_spec",
     "pack_bytes",
@@ -203,6 +214,7 @@ __all__ = [
     "read_recipe_view_table_name",
     "read_weintek_archive",
     "read_widget_datalog_index",
+    "resolve_section20_start",
     "save_file",
     "unpack_bytes",
     "unpack_file",

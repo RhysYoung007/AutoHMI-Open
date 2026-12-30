@@ -18,7 +18,7 @@ from studio.backend.weintek_codec import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-EXPORT_PROBE = ROOT / "research_refs" / "botu_doc" / "data" / "export_probe" / "export_probe_c1024.cmtp"
+EXPORT_PROBE = ROOT / "research_refs" / "botu_doc" / "data" / "export_probe" / "sample_c1024.cmtp"
 HMITEST = ROOT / "demo" / "anli" / "HmiTest.cmtp"
 TREND_BIN = ROOT / "studio" / "backend" / "data" / "native_profiles" / "trend_display_flat_492.bin"
 HIST_BIN = ROOT / "studio" / "backend" / "data" / "native_profiles" / "event_display_flat_492.bin"

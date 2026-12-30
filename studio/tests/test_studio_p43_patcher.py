@@ -20,8 +20,8 @@ from studio.backend.weintek_codec import (
 ROOT = Path(__file__).resolve().parents[2]
 FRONTEND_DIR = ROOT / "studio" / "frontend"
 COAT = ROOT / "demo/锂电行业涂布机-UI模板/锂电行业涂布机-UI模板/锂电行业涂布机-UI模板/锂电行业涂布机.cmtp"
-EP_300 = ROOT / "research_refs/botu_doc/data/export_probe/export_probe_c1024_eb6.10.02.300.cmtp"
-EMTP_SAMPLE = ROOT / "demo/28_深圳公司_广州钜强_TK8072iP.emtp"
+EP_300 = ROOT / "samples/sample_c1024_probe.cmtp"
+EMTP_SAMPLE = ROOT / "demo/sample_tk8072ip.emtp"
 HAS_AES_KEY = bool(os.environ.get("WEINVIEW_CMTP_AES_KEY"))
 
 

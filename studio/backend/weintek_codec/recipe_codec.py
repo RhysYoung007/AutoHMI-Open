@@ -3,7 +3,7 @@
 
 设计说明：
   - 100% Clean-Room 自研，零依赖 superebpro-mcp-main；
-  - 经实测 export_probe_c1024.cmtp / HmiTest.cmtp / p7f3 样本，
+  - 经实测 sample_c1024.cmtp / HmiTest.cmtp / p7f3 样本，
     CEBRecipeContainerS 为列式存储且字符串采用 u16 len + UTF-8/ASCII (std::wstring)；
   - 未获单变量 A/B 样本证实的 pt=67 子字段诚实标记为 "uncalibrated"。
 """
@@ -32,7 +32,7 @@ RECIPE_VIEW_CALIBRATION_META: dict[str, Any] = {
         "selection_slot": "slots[1] (WtkPlcAddress, e.g. Local HMI LW-500)",
         "recipe_table_slot": "slots[0] (Local HMI, reg_type=125 / 0x7D, address_str=str(first_user_col_id))",
         "multi_table_switch_offset": "calibrated_verified_497",
-        "note": "经 配方数据库.emtp / DEM-0012 / MT8102iE 实证：pt=67 内部不存明文表名，而是通过 slots[0] (reg_type=125) 指向目标配方表的首个用户列 col_id（表1默认='4'，多表按前序表列数累加），已过 EBPro 497 0错误0警告实机验证",
+        "note": "经 配方数据库.emtp / sample_recipe_demo / MT8102iE 实证：pt=67 内部不存明文表名，而是通过 slots[0] (reg_type=125) 指向目标配方表的首个用户列 col_id（表1默认='4'，多表按前序表列数累加），已过 EBPro 497 0错误0警告实机验证",
     }
 }
 

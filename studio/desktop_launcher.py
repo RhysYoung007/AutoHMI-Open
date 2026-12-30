@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""WeinviewStudio 离线独立桌面入口（供 PyInstaller 打包 WeinviewStudio.exe 与本地一键启动）。"""
+"""AutoHMI-Open 离线独立桌面入口（供 PyInstaller 打包 AutoHMI-Open.exe 与本地一键启动）。"""
 from __future__ import annotations
 
 import argparse
@@ -52,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
-    parser = argparse.ArgumentParser(prog="WeinviewStudio", description="WeinviewStudio 离线工控 HMI 工程工作台")
+    parser = argparse.ArgumentParser(prog="AutoHMI-Open", description="AutoHMI-Open 离线工控 HMI 工程工作台")
     parser.add_argument("--host", default="127.0.0.1", help="监听地址（默认 127.0.0.1）")
     parser.add_argument("--port", type=int, default=18660, help="监听端口（默认 18660，若占用自动顺延）")
     parser.add_argument("--no-browser", action="store_true", help="仅启动服务，不自动打开系统浏览器")

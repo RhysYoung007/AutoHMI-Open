@@ -69,12 +69,13 @@ def test_whmi_fidelity_symbolic_driver_routing() -> None:
 
 
 def test_whmi_roundtrip_all_5_symbolic_drivers(tmp_path: Path) -> None:
-    py_emb = ROOT / "research_refs" / "superebpro-mcp-main" / ".venv" / "Scripts" / "python.exe"
+    from studio.backend.paths import resolve_superebpro_python
+    py_emb = resolve_superebpro_python()
     if not py_emb.is_file():
         return
     samples = [
-        ("277", ROOT / "experiments/out/prod_3169x/cmt3169x_25d_twin.cmtp"),
-        ("535", ROOT / "experiments/samples_public_plc/siemens_tia/sorting_ap21/EBProject1.cmtp"),
+        ("277", ROOT / "samples/sample_codesys_277.cmtp"),
+        ("535", ROOT / "samples/sample_siemens_535.cmtp"),
         ("445", ROOT / "experiments/samples_public_plc/omron_smc2/EBProject1.cmtp"),
         ("121", ROOT / "experiments/samples_public_plc/rockwell_l5x/EBProject1.cmtp"),
         ("627", Path(os.environ.get("WEINVIEW_SAMPLE_PATH", "C:/Path/To/Sample"))),

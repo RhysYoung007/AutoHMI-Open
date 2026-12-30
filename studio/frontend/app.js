@@ -3,7 +3,7 @@
   "use strict";
 
   const COATER_DEMO_REL =
-    "demo/锂电行业涂布机-UI模板/锂电行业涂布机-UI模板/锂电行业涂布机-UI模板/锂电行业涂布机.cmtp";
+    "sample_project.cmtp";
 
   const state = {
     archive: null,

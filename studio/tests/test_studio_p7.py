@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-STUDIO_ROOT = Path(r"C:/Path/To/AutoHMI-Open\studio")
+STUDIO_ROOT = Path(__file__).resolve().parents[1]
 if str(STUDIO_ROOT.parent) not in sys.path:
     sys.path.insert(0, str(STUDIO_ROOT.parent))
 

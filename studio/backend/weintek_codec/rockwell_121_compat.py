@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """driver_id=121 (Rockwell EtherNet/IP (CompactLogix) - Free Tag Names) 符号表原字节透传兼容层。
 
-实证样本（EBPro 6.10.02.497）：
-  - rockwell_l5x/EBProject1.cmtp (含 Program:OEM_PF525_Parameters.Get_msg 等标签，1,100 B 符号表块)
+适用范围：Rockwell EtherNet/IP (CompactLogix) Free Tag Names (driver_id=121) 符号表工程（兼容 aver=471/492）。
 """
 from __future__ import annotations
 
 from contextlib import contextmanager
 from types import MethodType
 
+from .emtp_safe_loader import resolve_section20_start
 from .siemens_535_compat import capture_st_ab_reloc_meta, relocate_st_ab_blob
 
 ROCKWELL_121_DRIVER_ID = 121
@@ -37,15 +37,15 @@ def rockwell_121_compat():
             utc_idx = buf.find(_UTC_SIG, sym_start)
             if utc_idx < 0:
                 raise RuntimeError("Rockwell 121 符号表后未找到 (UTC 锚点") from exc
-            sym_end = utc_idx - 7
+            sym_end, s20_start = resolve_section20_start(buf, utc_idx)
             # 0x04 00 (count) 位于 sym_start 本身，无需再回退 2B
             raw_start = sym_start
             blob = bytes(buf[raw_start:sym_end])
             obj._compat_rockwell_121_blob = blob
-            obj._compat_rockwell_121_tail = bytes(buf[sym_end : utc_idx - 5])
+            obj._compat_rockwell_121_tail = bytes(buf[sym_end:s20_start])
             obj._compat_rockwell_121_orig_tag, obj._compat_rockwell_121_tag_offsets = capture_st_ab_reloc_meta(ar, blob)
             obj.data_blocks = []
-            ar.pos = utc_idx - 5
+            ar.pos = s20_start
             obj.serialize_to = MethodType(_write_port, obj)
 
     def _write_port(obj, ar):

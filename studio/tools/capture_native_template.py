@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(r"C:/Path/To/AutoHMI-Open")
+ROOT = Path(__file__).resolve().parents[2]
 WB_ROOT = ROOT / "WeinviewEbpro"
 TPL_DIR = WB_ROOT / "workspace" / "_templates"
 GAP_TEMPLATES = ("history_data_display", "bar_graph", "meter", "recipe_view")

@@ -13,7 +13,7 @@ from studio.backend.app import app
 ROOT = Path(__file__).resolve().parents[2]
 FRONTEND_DIR = ROOT / "studio" / "frontend"
 COAT = ROOT / "demo/锂电行业涂布机-UI模板/锂电行业涂布机-UI模板/锂电行业涂布机-UI模板/锂电行业涂布机.cmtp"
-EP_300 = ROOT / "research_refs/botu_doc/data/export_probe/export_probe_c1024_eb6.10.02.300.cmtp"
+EP_300 = ROOT / "samples/sample_c1024_probe.cmtp"
 HAS_AES_KEY = bool(os.environ.get("WEINVIEW_CMTP_AES_KEY"))
 
 

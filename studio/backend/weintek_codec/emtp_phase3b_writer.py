@@ -329,7 +329,7 @@ def _resolve_recipe_view_col_id(doc: Any, table_index: int = 0) -> str:
     idx = max(0, min(len(tables) - 1, int(table_index)))
     tbl = tables[idx]
     cols = list(getattr(tbl, "columns", None) or [])
-    # 优先取该表首个非系统列的真实 col_id（与 配方数据库.emtp / DEM-0012 实证完全一致）
+    # 优先取该表首个非系统列的真实 col_id（与 配方数据库.emtp / sample_recipe_demo 实证完全一致）
     sys_names = {"Selection", "Count", "Command", "Result"}
     for c in cols:
         cname = str(getattr(c, "name", "") or "")

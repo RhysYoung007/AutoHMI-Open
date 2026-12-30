@@ -1,13 +1,16 @@
 # -*- coding: utf-8 -*-
-"""博世 AIM-3000 白色 GMP 3D 实体双语灯检机 cMT3169X 生成器与皮肤引擎反作弊单测。"""
+"""医药级 GMP-3000 白色 GMP 3D 实体双语灯检机 cMT3169X 生成器与皮肤引擎反作弊单测。"""
 from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 import numpy as np
 from PIL import Image
 
-from studio.backend.aim3000_demo_builder import build_aim3000_demo_project
+from studio.backend.aim3000_demo_builder import DEFAULT_CMT3169X_TEMPLATE, build_aim3000_demo_project
+from studio.backend.paths import resolve_superebpro_python
 from studio.backend.hmi_skin_assets import generate_aim3000_assets
 from studio.backend.weintek_codec.archive_reader import PART_TYPE_MAP
 
@@ -42,8 +45,12 @@ def test_hmi_skin_assets_3d_frames_and_gauge(tmp_path: Path) -> None:
     assert float(np.abs(np.asarray(g0, dtype=np.float32) - np.asarray(g10, dtype=np.float32)).mean()) > 1.0
 
 
+@pytest.mark.skipif(
+    not DEFAULT_CMT3169X_TEMPLATE.is_file() or not resolve_superebpro_python().is_file(),
+    reason="Tier-3 可选扩展：需用户自备空白模板与 emtp_toolkit 运行时",
+)
 def test_build_aim3000_demo_project_disk_readback(tmp_path: Path) -> None:
-    out_cmtp = tmp_path / "bosch_aim3000_test.cmtp"
+    out_cmtp = tmp_path / "gmp3000_demo_test.cmtp"
     res = build_aim3000_demo_project(out_cmtp, asset_dir=tmp_path / "assets")
     assert res["ok"] is True
     assert out_cmtp.is_file()

@@ -22,11 +22,11 @@ from weintek_codec import (  # noqa: E402
 )
 
 HAS_AES_KEY = bool(os.environ.get("WEINVIEW_CMTP_AES_KEY"))
-EP_303 = ROOT / "research_refs/botu_doc/data/export_probe/export_probe_c1024.cmtp"
-EP_300 = ROOT / "research_refs/botu_doc/data/export_probe/export_probe_c1024_eb6.10.02.300.cmtp"
+EP_303 = ROOT / "research_refs/botu_doc/data/export_probe/sample_c1024.cmtp"
+EP_300 = ROOT / "samples/sample_c1024.cmtp"
 COAT = ROOT / "demo/锂电行业涂布机-UI模板/锂电行业涂布机-UI模板/锂电行业涂布机-UI模板/锂电行业涂布机.cmtp"
 DEMO_FILES = [
-    ROOT / "demo/28_深圳公司_广州钜强_TK8072iP.emtp",
+    ROOT / "demo/sample_tk8072ip.emtp",
     ROOT / "demo/3C行业全自动组装机-UI模板/3C行业全自动组装机-UI模板/3C行业全自动组装机.cmtp",
     ROOT / "demo/anli/HmiTest.cmtp",
     ROOT / "demo/光伏行业空压机-UI模板/光伏行业空压机-UI模板/光伏行业空压机.cmtp",

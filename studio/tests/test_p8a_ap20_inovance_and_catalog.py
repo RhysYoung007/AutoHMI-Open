@@ -88,7 +88,8 @@ def test_inovance_627_byte_exact_roundtrip(tmp_path: Path) -> None:
     assert INOVANCE_627_DRIVER_ID == 627
     assert callable(inovance_627_compat)
 
-    py_emb = ROOT / "research_refs" / "superebpro-mcp-main" / ".venv" / "Scripts" / "python.exe"
+    from studio.backend.paths import resolve_superebpro_python
+    py_emb = resolve_superebpro_python()
     if not py_emb.is_file():
         return
     for src in (INOVANCE_CMTP, INOVANCE_EB1):

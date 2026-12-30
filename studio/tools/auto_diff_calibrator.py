@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(r"C:/Path/To/AutoHMI-Open")
+ROOT = Path(__file__).resolve().parents[2]
 PROFILES_OUT_DIR = ROOT / "studio" / "backend" / "data" / "native_profiles"
 _MFC_MARKER = b"\xff\xff\x01\x00"
 

@@ -13,7 +13,7 @@ import io
 from pathlib import Path
 from typing import Any
 
-# 汇川 Easy / AutoShop 标签通讯真实驱动 ID（实证自 AutoShop标签通讯测试.cmtp）
+# 汇川 Easy / AutoShop 标签通讯标准驱动 ID（driver_id=627）
 INOVANCE_EASY_TAG_DRIVER_ID = 627
 INOVANCE_H5U_MODBUS_DRIVER_ID = 582
 

@@ -11,7 +11,7 @@ from studio.backend.app import app
 from studio.backend.plugins.weintek_ebpro import _map_ir_to_superebpro_spec
 from studio.backend.template_catalog import DEVICE_TEMPLATES, generate_template_ir
 
-ROOT = Path(r"C:/Path/To/AutoHMI-Open")
+ROOT = Path(__file__).resolve().parents[2]
 FRONTEND_DIR = ROOT / "studio" / "frontend"
 DEMO_COATING = (
     ROOT

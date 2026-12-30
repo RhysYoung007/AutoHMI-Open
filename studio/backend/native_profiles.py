@@ -3,7 +3,7 @@
 
 严格只读读取：
   - superebpro-mcp-main/src/superebpro/data/alarm_display_492.bin
-  - superebpro-mcp-main/src/superebpro/vendor/pro_full_hmi_learning_20261126/eventdisplay1510.bin
+  - (optional) user-supplied event_display binary template via WEINVIEW_SUPEREBPRO_ROOT
 绝不修改上述原文件！
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ EVENT_BIN_PATH = (
     / "src"
     / "superebpro"
     / "vendor"
-    / "pro_full_hmi_learning_20261126"
+    / "optional_templates"
     / "eventdisplay1510.bin"
 )
 

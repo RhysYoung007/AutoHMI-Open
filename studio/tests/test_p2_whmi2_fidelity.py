@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import pytest
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -20,7 +21,7 @@ from studio.backend.whmi_fidelity import (
     validate_fidelity_ops,
 )
 
-COATER = next((ROOT / "demo").rglob("*涂布机*.cmtp"))
+COATER = next((ROOT / "demo").rglob("*.cmtp"), None) if (ROOT / "demo").is_dir() else None
 FRONTEND = ROOT / "studio" / "frontend"
 
 
@@ -61,6 +62,7 @@ def test_p2_validate_fidelity_ops_whitelist_and_driver_guard() -> None:
     assert "FIELD_NOT_WHITELISTED" in reasons
 
 
+@pytest.mark.skipif(COATER is None or not COATER.is_file(), reason="requires user-supplied local .cmtp sample")
 def test_p2_whmi2_session_api_and_in_place_export(tmp_path: Path) -> None:
     sess = create_fidelity_session_from_file(COATER)
     assert sess.mode == WHMI_MODE_FIDELITY

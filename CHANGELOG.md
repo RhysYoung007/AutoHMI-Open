@@ -1,5 +1,19 @@
 # 更新日志 (CHANGELOG)
 
+## [1.1.1] - 2026-12-30
+
+### Added
+- **Cross-Version Safe Loader (`emtp_safe_loader.py`)**: Unified `resolve_section20_start()` automatically supporting both `archive_version=471` (`utc_idx - 13`) and `archive_version=492` (`utc_idx - 5`) across all 5 symbolic PLC drivers (Siemens `535`, CODESYS `277`, Inovance `627`, Omron `445`, Rockwell `121`), plus rollback-safe `exotic_wtk_read_guard()` preventing readback over-consumption on exotic `pt=61/74/93` objects.
+- **Composable Atomic HMI Restyle Engine (`whmi_restyle_engine.py`)**: 6 zero-hardcoded, composable atomic APIs for lossless structural restyling of existing projects:
+  - `find_unused_local_registers()` (scans widget slots, numeric `reg_type`/`reg_code`, `wtk_*_addr`, and existing macros while avoiding `>=9000` system registers);
+  - `replace_picture_group_states()` (in-place Section 6 bitmap replacement with built-in Fail-Closed protection for `1×1` hidden placeholder BMPs);
+  - `inject_window_backdrop()` (underlay-safe middle-band backdrop insertion/rebind + lossless sinking of decorative `CDrawObject` frames while blocking bound widgets);
+  - `apply_widget_skins()` (multi-state PNG skinning for unskinned & built-in system library widgets with strict `state_count` alignment);
+  - `inject_frame_sequence_animation()` (multi-frame `WordLamp pt=24` + syntax-guarded Local HMI periodic macro for non-JS HMI models);
+  - `apply_cjk_label_fonts()` (unified `sec11.fonts_primary`, port description, event log & `pt=38` embedded font CJK hardening).
+- **Multiset Binding Conservation Gate (`whmi_fidelity.py`)**: Extended `diff_bindings()` with `mode="multiset"` and `authorized_added` to support zero-binding backdrop insertion index shifts while strictly blocking external PLC drops, unauthorized downgrades to `LW/LB`, or unapproved binding additions (default `mode="index"` remains 100% backward compatible).
+- **Legal, Compliance & Desensitization Hardening**: Added [LEGAL_AND_COMPLIANCE.md](LEGAL_AND_COMPLIANCE.md); removed PE/Frida binary probe (`ebpro_carchive_xray.py`) and hardcoded-offset extractor (`extract_flat_profiles_exact.py`); anonymized vendor ticket IDs, sample filenames, and customer/OEM names across `faq_rules.json`, `widget_catalog_497.json`, `native_profiles/*.json`, docs, and tests; added an automated `legal_desensitization` gate to `scripts/gate_check.py`; fixed fresh-clone `pytest` collection guards and dynamic `ROOT` resolution.
+
 ## [1.1.0] - 2026-12-29
 
 ### Added
@@ -12,7 +26,7 @@
 
 ## [v1.0.0] - 2026-12-27
 
-首个面向现场自动化工程师与 GitHub 发布的离线完整版本，达成 Clean-Room 解析、统一体检、5 大标签驱动直读、4 大高级子系统从零二进制写入、现代工业美学皮肤与离线免环境 `WeinviewStudio.exe` 全闭环。
+首个面向现场自动化工程师与 GitHub 发布的离线完整版本，达成 Clean-Room 解析、统一体检、5 大标签驱动直读、4 大高级子系统从零二进制写入、现代工业美学皮肤与离线免环境 `AutoHMI-Open.exe` 全闭环。
 
 ### 新增特性
 - **现代工业美学皮肤体系（「拯救 HMI」）**：
@@ -20,7 +34,7 @@
   - `emtp_phase3b_writer.py` 支持刷写真实 `pt=45` 画布底色、64px `CDrawObject` 实心工业指挥顶栏与强调色条、适配主题的 `pt=67/50/41/57/69` 原生检视控件，以及 `CLabelObject` 2D 双语文字库（`zh_CN` / `en_US`）真实绑定；
   - `cMT3169X (1920×1080)` 浅色与暗黑双旗舰大屏落盘 `doctor` 均达 **`94 / A`**，通过 `EBPro 6.10.02.497` 实机打开与 `0 错误` `.cxob` 编译。
 - **离线可执行程序发布管线**：
-  - 新增 `studio/desktop_launcher.py`（支持 `--host` / `--port` / `--no-browser` / `--check-only` 及自动打开浏览器）与 `scripts/build_release.py`（PyInstaller 一键构建 `dist/WeinviewStudio/WeinviewStudio.exe`）；
+  - 新增 `studio/desktop_launcher.py`（支持 `--host` / `--port` / `--no-browser` / `--check-only` 及自动打开浏览器）与 `scripts/build_release.py`（PyInstaller 一键构建 `dist/WeinviewStudio/AutoHMI-Open.exe`）；
   - `paths.py` 与 `fae_knowledge.py` 全面兼容 PyInstaller 冻结态运行，离线直读内置零 CDN 前端、模板与 FTS5 知识库。
 - **4 大高级子系统从零二进制写入闭环（V2-Phase3B）**：
   - 支持多表配方数据库 (`CEBRecipeContainerS`)、位/6 种字条件报警 (`CEventLog`)、周期/触发双模式资料取样 (`CDataLog + CDataFormat`) 与结构化全局操作日志 (`Section17.a`)；

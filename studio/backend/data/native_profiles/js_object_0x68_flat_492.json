@@ -2,7 +2,7 @@
   "schema": "studio.native_profile.v2",
   "kind": "js_object",
   "format": 492,
-  "source_master": "demo/anli/HmiTest.cmtp",
+  "source_master": "user_supplied_template",
   "leading_class_tag": "0x8001",
   "object_header_sig": "0x0180680500",
   "start_offset": 7992098,

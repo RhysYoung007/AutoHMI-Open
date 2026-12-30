@@ -223,7 +223,7 @@ def extract_plc_widget_prototypes(
 ) -> dict[str, tuple[bytes, int, int, int]]:
     """从种子工程业务窗中提取真实外部 PLC 控件母本：{kind_key: (raw_bytes, pt, win_w, win_h)}。
 
-    实证（Inovance 627 AutoShop标签通讯测试.cmtp / Siemens 535 PLC_10 EBProject1.cmtp）：
+    适用范围（Inovance 627 / Siemens 535 等符号表工程）：
       - 控件绑定采用变长 UTF-16LE CStringW 标签名（无独立 tag_id 整数索引），
         替换 CStringW 后其后字段统一按 delta_bytes 平移；
       - 主坐标 CRect 为 <4i x1,y1,x2,y2>，并存在若干 <2i x1,y1> 辅助锚点需同步更新。

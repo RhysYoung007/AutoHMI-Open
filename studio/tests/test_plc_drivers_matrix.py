@@ -266,7 +266,7 @@ def test_export_editable_multi_plc_and_serial_disk_readback(tmp_path: Path) -> N
 def test_symbolic_seed_w20_builder_277_445_121(tmp_path: Path) -> None:
     """验证 CODESYS 277 / 欧姆龙 445 / 罗克韦尔 121 三大符号驱动均能安全生成 W20 并落盘回读通过。"""
     seeds = [
-        (277, ROOT / "experiments/out/prod_3169x/cmt3169x_25d_twin.cmtp"),
+        (277, ROOT / "samples/sample_codesys_277.cmtp"),
         (445, ROOT / "experiments/samples_public_plc/omron_smc2/EBProject1.cmtp"),
         (121, ROOT / "experiments/samples_public_plc/rockwell_l5x/EBProject1.cmtp"),
     ]

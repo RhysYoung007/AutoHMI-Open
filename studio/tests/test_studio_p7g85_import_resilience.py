@@ -18,7 +18,7 @@ DEMO_CASES = [
     ("li_coater", "demo/锂电行业涂布机-UI模板/锂电行业涂布机-UI模板/锂电行业涂布机-UI模板/锂电行业涂布机.cmtp", 1024, 600),
     ("li_winder", "demo/锂电行业自动卷绕机-UI模板/锂电行业自动卷绕机-UI模板/锂电行业自动卷绕机.cmtp", 1024, 600),
     ("hmitest", "demo/anli/HmiTest.cmtp", 1920, 1080),
-    ("tk8072ip", "demo/28_深圳公司_广州钜强_TK8072iP.emtp", 800, 480),
+    ("tk8072ip", "demo/sample_tk8072ip.emtp", 800, 480),
 ]
 
 

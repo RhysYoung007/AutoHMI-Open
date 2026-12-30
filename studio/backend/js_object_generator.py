@@ -19,7 +19,7 @@ JS_SUPPORTED_KINDS = frozenset(
     {"trend_card", "trend_display", "meter", "meter_display", "bar_graph", "bar_graph_h", "pie_chart", "js_object"}
 )
 
-# P7G1-1: 已实证破解 Weintek PART_JS_OBJECT (0x68 / pt=104) 完整二进制格式：
+# P7G1-1: 已完成 Clean-Room 互操作格式解析 Weintek PART_JS_OBJECT (0x68 / pt=104) 结构布局：
 #   - 对象头: 0x01 0x80 0x68 0x05 0x00（无 0x80XX 隐式类引用，has_mfc=False）
 #   - 坐标: <4H at offset 44（相对于 68 05 00）
 #   - 脚本信封: b"co\x01\x00" + <I 16> + 16B 固定常量 + <I ct_len> + AES-128-ECB(utf8_js + b"T" + 0x00 pad) + 12B tail

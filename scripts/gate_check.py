@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-r"""WeinviewStudio 一键硬件互锁质检门禁（替代人工重复念红线）。
+r"""AutoHMI-Open 开源仓库卫生与合规质检门禁（替代人工重复念红线）。
 
 用法：
   studio\.venv\Scripts\python.exe scripts\gate_check.py            # 快速门禁（编码/零CDN/敏感路径/语法/残留进程）
@@ -25,16 +25,14 @@ STUDIO_PY = ROOT / "studio" / ".venv" / "Scripts" / "python.exe"
 FORBIDDEN_STAGED_PREFIXES = (
     "demo/",
     "research_refs/",
-    "MCPdemo/",
     "experiments/out/",
     "experiments/samples/",
     "experiments/re_lab/",
-    "chongqing/",
     "GEMINI_TASK.md",
 )
 FORBIDDEN_EXTS = (".cmtp", ".emtp", ".cxob", ".exob", ".flbx", ".pem", ".key")
 CDN_RE = re.compile(r"""(?:src|href)\s*=\s*["']https?://""", re.IGNORECASE)
-STRAY_PROCS = ("EasyBuilder Pro.exe", "cMTViewer.exe", "gui_e30.exe", "frida.exe")
+STRAY_PROCS = ("EasyBuilder Pro.exe", "cMTViewer.exe", "gui_e30.exe")
 
 
 def _run(cmd: list[str], cwd: Path = ROOT) -> tuple[int, str, str]:
@@ -140,6 +138,38 @@ def check_max_path_length(max_rel_len: int = 120) -> dict:
     return {"ok": len(violations) == 0, "checked": checked, "limit": max_rel_len, "violations": violations[:20]}
 
 
+
+
+DESEN_FORBIDDEN_PATTERNS = (
+    ("SECRET_TOKEN", re.compile(r"(?:ghp_[A-Za-z0-9]{10,}|gho_[A-Za-z0-9]{10,}|sk-[A-Za-z0-9]{20,}|BEGIN (?:RSA |EC )?PRIVATE KEY)")),
+    ("PERSONAL_WIN_PATH", re.compile(r"[A-Za-z]:\\(?:Users\\[A-Za-z0-9_]+|Ruanjian|Weinview|Kinco)", re.IGNORECASE)),
+    ("CUSTOMER_OR_OEM", re.compile(r"(?:深圳公司|广州钜强|MachineArm_2025|博世|Syntegon)", re.IGNORECASE)),
+    ("VENDOR_TICKET_ID", re.compile(r"(?:FAQ-\d{4}-(?:Su|Sz)-\d+|DEM-\d{4}-(?:Su|Sz)-\d+)")),
+    ("RE_HOOK_TERM", re.compile(r"(?:frida\.exe|已实证破解)", re.IGNORECASE)),
+)
+
+
+def check_legal_desensitization() -> dict:
+    """校验开源仓库零硬编码密钥、零本机个人路径、零客户/OEM 脱敏残留与零高风险逆向字样。"""
+    hits: list[str] = []
+    scan_exts = {".py", ".md", ".txt", ".json", ".js", ".html", ".css"}
+    self_rel = "scripts/gate_check.py"
+    for p in ROOT.rglob("*"):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(ROOT).as_posix()
+        if rel.startswith(".git/") or "__pycache__" in rel or "node_modules/" in rel or rel == self_rel:
+            continue
+        if p.suffix.lower() not in scan_exts or p.stat().st_size > 2_000_000:
+            continue
+        txt = p.read_text(encoding="utf-8", errors="ignore")
+        for tag, rx in DESEN_FORBIDDEN_PATTERNS:
+            m = rx.search(txt)
+            if m:
+                hits.append(f"{tag}:{rel}:{m.group(0)[:40]}")
+    return {"ok": len(hits) == 0, "violations": hits[:30]}
+
+
 def run_pytest() -> dict:
     py = str(STUDIO_PY) if STUDIO_PY.is_file() else sys.executable
     rc, out, err = _run([py, "-m", "pytest", "studio/tests", "-q"])
@@ -148,7 +178,7 @@ def run_pytest() -> dict:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="WeinviewStudio 一键门禁质检")
+    ap = argparse.ArgumentParser(description="AutoHMI-Open 开源合规与质量一键门禁质检")
     ap.add_argument("--pytest", action="store_true", help="同时运行全量 pytest studio/tests")
     ap.add_argument("--json", action="store_true", help="以 JSON 格式输出")
     args = ap.parse_args()
@@ -160,6 +190,7 @@ def main() -> int:
         "node_check": check_node_syntax(),
         "max_path_length": check_max_path_length(),
         "git_staged_safety": check_git_staged_safety(),
+        "legal_desensitization": check_legal_desensitization(),
         "stray_processes": check_stray_processes(),
     }
     if args.pytest:

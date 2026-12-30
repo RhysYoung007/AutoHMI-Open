@@ -16,13 +16,13 @@ ROOT = Path(__file__).resolve().parents[2]
 COATER = next((ROOT / "demo").rglob("*涂布机*.cmtp"), None)
 INOV_CMTP = Path(os.environ.get("WEINVIEW_SAMPLE_PATH", "C:/Path/To/Sample"))
 INOV_CSV = Path(os.environ.get("WEINVIEW_SAMPLE_PATH", "C:/Path/To/Sample"))
-S7_SORT_CMTP = ROOT / "experiments/samples_public_plc/siemens_tia/sorting_ap21/EBProject1.cmtp"
-S7_SORT_AP21 = ROOT / "experiments/samples_public_plc/siemens_tia/sorting_ap21/基于西门子 S7-1500 的大小包光电分拣虚拟仿真系统.ap21"
+S7_SORT_CMTP = ROOT / "samples/sample_s7_1500.cmtp"
+S7_SORT_AP21 = ROOT / "samples/sample_s7_1500.ap21"
 S7_PLC10_CMTP = ROOT / "experiments/samples_public_plc/siemens_tia/PLC_10/EBProject1.cmtp"
 S7_PLC10_AP18 = ROOT / "experiments/samples_public_plc/siemens_tia/PLC_10/SJ-3溶剂阳极PLC_2025.12.18.ap18"
 OMRON_CMTP = ROOT / "experiments/samples_public_plc/omron_smc2/EBProject1.cmtp"
 ROCKWELL_CMTP = ROOT / "experiments/samples_public_plc/rockwell_l5x/EBProject1.cmtp"
-CODESYS_CMTP = ROOT / "experiments/out/prod_3169x/cmt3169x_25d_twin.cmtp"
+CODESYS_CMTP = ROOT / "samples/sample_codesys_277.cmtp"
 
 
 def test_doctor_service_real_coater_normalization_codes_and_grade_cap() -> None:
@@ -150,7 +150,7 @@ def test_cross_check_negative_dead_tag_detection(tmp_path: Path) -> None:
         assert cc_body["dead_in_hmi_count"] >= 1
         assert "bStart2" in cc_body["dead_in_hmi_sample"]
 
-    # 2. 西门子 535 sorting_ap21 & PLC_10 真实正向提取 + 死标签检出
+    # 2. 西门子 535 样本正向提取 + 死标签检出
     if S7_SORT_CMTP.is_file() and S7_SORT_AP21.is_file():
         ran_any = True
         cc_s7 = cross_check_hmi_and_plc(S7_SORT_CMTP, S7_SORT_AP21)

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""WeinviewStudio 统一路径注册表（纯标准库，多候选回退零破坏）。"""
+"""AutoHMI-Open 统一路径注册表（纯标准库，多候选回退零破坏）。"""
 from __future__ import annotations
 
 import os
@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def _resolve_root() -> Path:
-    """解析工程根目录，自动兼容源码运行与 PyInstaller 离线可执行程序 (WeinviewStudio.exe)。"""
+    """解析工程根目录，自动兼容源码运行与 PyInstaller 离线可执行程序 (AutoHMI-Open.exe)。"""
     if getattr(sys, "frozen", False):
         meipass = getattr(sys, "_MEIPASS", None)
         if meipass and (Path(meipass) / "studio" / "frontend").is_dir():

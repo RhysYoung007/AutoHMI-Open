@@ -1,6 +1,6 @@
 {
   "schema": "studio.faq_rules.v1",
-  "source_dir": "${WEINVIEW_FAQ_DIR}",
+  "source_dir": "community_engineering_rules",
   "source_doc_count": 428,
   "rule_count": 26,
   "rules": [
@@ -9,7 +9,7 @@
       "category": "plc_comm",
       "kind": "advisory",
       "severity": "info",
-      "source_faq_file": "FAQ-0030-Su-24036-西门子12001500标签通讯可读不可写.md",
+      "source_faq_file": "guide_faq_siemens_001.md",
       "check_condition": "driver_id in (535, 99) and write_widget_count > 0",
       "fix_advice": "核查西门子 DB/变量表中「从 HMI/OPC UA 可写」勾选与访问级别权限，避免标签通讯可读不可写。"
     },
@@ -18,7 +18,7 @@
       "category": "plc_comm",
       "kind": "defect",
       "severity": "warning",
-      "source_faq_file": "FAQ-0014-Su-24019-威纶通西门子导入标签失败操作.md",
+      "source_faq_file": "guide_faq_siemens_002.md",
       "check_condition": "driver_id in (535, 99) and tag_count == 0",
       "fix_advice": "导入西门子标签前确保 TIA 工程已完整编译且保留 System/PEData.plf 与 PEData.idx，或导出标准标签表。"
     },
@@ -26,7 +26,7 @@
       "rule_id": "FAQ-SIEMENS-003",
       "category": "plc_comm",
       "severity": "warning",
-      "source_faq_file": "FAQ-0026-Su-24031-Siemens S7-1200S7-1500 (Absolute Addressing)通讯设置.md",
+      "source_faq_file": "guide_faq_siemens_003.md",
       "check_condition": "driver_id == 477 and uses_db_addr",
       "fix_advice": "西门子绝对地址通讯必须关闭 DB 块「优化的块访问」并启用 PUT/GET 远程访问权限。",
       "kind": "advisory"
@@ -35,7 +35,7 @@
       "rule_id": "FAQ-CODESYS-001",
       "category": "plc_comm",
       "severity": "warning",
-      "source_faq_file": "FAQ-0012-Su-24017-Codesys V3协议枚举数组通讯设置.md",
+      "source_faq_file": "guide_faq_codesys_001.md",
       "check_condition": "driver_id == 277 and has_array_or_enum_tag",
       "fix_advice": "CODESYS V3 枚举/数组通讯需在符号配置中确认类型展开并保持与 EBPro 驱动版本一致。",
       "kind": "advisory"
@@ -44,7 +44,7 @@
       "rule_id": "FAQ-CODESYS-002",
       "category": "remote",
       "severity": "info",
-      "source_faq_file": "FAQ-0283-Sz-25019-codesys无法使用EASYAccess2.0上传程序.md",
+      "source_faq_file": "guide_faq_codesys_002.md",
       "check_condition": "driver_id == 277",
       "fix_advice": "若现场需使用 EasyAccess 2.0 远程上传 CODESYS 程序，注意开启对应透传与网关端口限制。",
       "kind": "advisory"
@@ -53,7 +53,7 @@
       "rule_id": "FAQ-INOVANCE-001",
       "category": "plc_comm",
       "severity": "warning",
-      "source_faq_file": "FAQ-0118-Sz-24060-汇川H5U标签导入操作步骤.md",
+      "source_faq_file": "guide_faq_inovance_001.md",
       "check_condition": "driver_id in (582, 627) and uses_gb_csv",
       "fix_advice": "汇川 AutoShop 标签表导入需确保编码为 GB18030/ANSI 且开启变量「网络公开=公有」。",
       "kind": "advisory"
@@ -62,16 +62,16 @@
       "rule_id": "FAQ-INOVANCE-002",
       "category": "plc_comm",
       "severity": "info",
-      "source_faq_file": "FAQ-0115-Sz-24057-汇川H5U和威纶通无硬件仿真通讯操作（包含标签通讯）.md",
+      "source_faq_file": "guide_faq_inovance_002.md",
       "check_condition": "driver_id in (582, 627)",
-      "fix_advice": "联调前可优先使用 WeinviewStudio 零硬件 Virtual PLC 或 AutoShop 在线仿真验证点表通断。",
+      "fix_advice": "联调前可优先使用 AutoHMI-Open 零硬件 Virtual PLC 或 AutoShop 在线仿真验证点表通断。",
       "kind": "advisory"
     },
     {
       "rule_id": "FAQ-XINJE-001",
       "category": "plc_comm",
       "severity": "warning",
-      "source_faq_file": "FAQ-0013-Su-24018-信捷XS和CMT-FHDX-920标签错乱问题.md",
+      "source_faq_file": "guide_faq_xinje_001.md",
       "check_condition": "driver_id in (573, 574) and tag_count > 0",
       "fix_advice": "信捷标签通讯变更 PLC 变量顺序后，务必重新全量导入标签并重新编译 HMI 工程防止标签错乱。",
       "kind": "advisory"
@@ -80,7 +80,7 @@
       "rule_id": "FAQ-OMRON-001",
       "category": "plc_comm",
       "severity": "warning",
-      "source_faq_file": "FAQ_290_欧姆龙PLC标签导入.md",
+      "source_faq_file": "guide_faq_omron_001.md",
       "check_condition": "driver_id == 445",
       "fix_advice": "欧姆龙 NJ/NX 需将变量 Network Publish 设为 Publish Only 并导出 ANSI 制表符 `.txt` 导入（勿依赖 Get Tag Info）。",
       "kind": "advisory"
@@ -89,7 +89,7 @@
       "rule_id": "FAQ-ROCKWELL-001",
       "category": "plc_comm",
       "severity": "info",
-      "source_faq_file": "FAQ-0017-Su-24022Rockwell EtherNetIP （ControlLogixConpactLogix）CSV和L5X格式文件导入.md",
+      "source_faq_file": "guide_faq_rockwell_001.md",
       "check_condition": "driver_id in (121, 176)",
       "fix_advice": "Rockwell 标签推荐使用 `.L5X` 完整导出（含 UDT 定义）并在 EBPro 中校验 ExternalAccess 读写权限。",
       "kind": "advisory"
@@ -98,7 +98,7 @@
       "rule_id": "FAQ-MODBUS-001",
       "category": "plc_comm",
       "severity": "warning",
-      "source_faq_file": "FAQ-0020-Su-24025-modbus数据转换说明.md",
+      "source_faq_file": "guide_faq_modbus_001.md",
       "check_condition": "driver_id == 58 and has_32bit_widget",
       "fix_advice": "Modbus TCP 读写 32-bit 整型/浮点时需核对字序（CDAB/ABCD）并在双字地址间预留 2 个连续寄存器。",
       "kind": "advisory"
@@ -107,7 +107,7 @@
       "rule_id": "FAQ-DELTA-001",
       "category": "plc_comm",
       "severity": "info",
-      "source_faq_file": "FAQ_292_台达PLC网口通讯配置.md",
+      "source_faq_file": "guide_faq_delta_001.md",
       "check_condition": "driver_id == 394",
       "fix_advice": "台达 AS/DVP 网口通讯需确认默认端口 502 与站号设置，并在 X/Y 区按进制规则核对偏移。",
       "kind": "advisory"
@@ -117,7 +117,7 @@
       "category": "macro",
       "kind": "defect",
       "severity": "error",
-      "source_faq_file": "FAQ-0131-Wu-24002-cMT宏指令除错.md",
+      "source_faq_file": "guide_faq_macro_001.md",
       "check_condition": "macro_has_else_if_or_top_return",
       "fix_advice": "威纶通宏不支持 `else if` 与顶层 `return`（且避免保留字 `step`），请改用嵌套 `if ... then ... else`。"
     },
@@ -126,7 +126,7 @@
       "category": "macro",
       "kind": "defect",
       "severity": "warning",
-      "source_faq_file": "FAQ-0131-Wu-24002-cMT宏指令除错.md",
+      "source_faq_file": "guide_faq_macro_002.md",
       "check_condition": "macro_size_bytes > 3072",
       "fix_advice": "单条宏超过 3 KB 易引发编译/维护隐患，建议拆分为多条子函数或独立周期宏。"
     },
@@ -134,7 +134,7 @@
       "rule_id": "FAQ-MACRO-003",
       "category": "macro",
       "severity": "warning",
-      "source_faq_file": "FAQ-0145-Wu-24016-宏指令实现冗余PLC设置.md",
+      "source_faq_file": "guide_faq_macro_003.md",
       "check_condition": "device_count >= 2 and macro_count == 0",
       "fix_advice": "多 PLC 工程如存在冗余切换需求，建议在宏观层增加心跳超时判断与通信切换保护。",
       "kind": "advisory"
@@ -143,7 +143,7 @@
       "rule_id": "FAQ-JS-001",
       "category": "js",
       "severity": "warning",
-      "source_faq_file": "FAQ-0052-Zj-24018-JS元件获取触摸屏地址数据.md",
+      "source_faq_file": "guide_faq_js_001.md",
       "check_condition": "has_js_object and not has_js_get_data_guard",
       "fix_advice": "JS 元件读取触摸屏地址数据时建议校验回调返回长度与 NaN，避免 UI 渲染异常。",
       "kind": "advisory"
@@ -152,7 +152,7 @@
       "rule_id": "FAQ-JS-002",
       "category": "js",
       "severity": "info",
-      "source_faq_file": "FAQ-0054-Zj-24020-JS元件订阅触摸屏地址数据.md",
+      "source_faq_file": "guide_faq_js_002.md",
       "check_condition": "has_js_object",
       "fix_advice": "高频刷新场景优先使用 `Subscription` 订阅接口替代轮询定时器，降低 cMT X CPU 负载。",
       "kind": "advisory"
@@ -161,7 +161,7 @@
       "rule_id": "FAQ-RECIPE-001",
       "category": "recipe",
       "severity": "warning",
-      "source_faq_file": "FAQ-0040-Zj-24006-使用宏指令保持配方检视元件选择序号.md",
+      "source_faq_file": "guide_faq_recipe_001.md",
       "check_condition": "recipe_count > 0 and macro_count == 0",
       "fix_advice": "切页后配方检视元件选择序号可能复位，建议通过掉电保持寄存器/宏保存当前选中行号。",
       "kind": "advisory"
@@ -170,7 +170,7 @@
       "rule_id": "FAQ-RECIPE-002",
       "category": "recipe",
       "severity": "warning",
-      "source_faq_file": "FAQ-0050-Zj-24016-配方数据库数据存储.md",
+      "source_faq_file": "guide_faq_recipe_002.md",
       "check_condition": "recipe_count > 0",
       "fix_advice": "核查配方数据库存储路径（内部 Flash/U 盘/SD 卡）与字段类型一致性，避免现场断电丢失配方。",
       "kind": "advisory"
@@ -180,7 +180,7 @@
       "category": "alarm",
       "kind": "defect",
       "severity": "warning",
-      "source_faq_file": "FAQ-0001-Su-24002-点击报警信息弹出提示窗口.md",
+      "source_faq_file": "guide_faq_alarm_001.md",
       "check_condition": "alarm_count > 0 and has_alarm_display == False",
       "fix_advice": "已配置报警规则但业务画面未放置报警显示/报警条元件，建议补充报警展示与弹窗指引。"
     },
@@ -189,7 +189,7 @@
       "category": "datalog",
       "kind": "defect",
       "severity": "warning",
-      "source_faq_file": "FAQ-0019-Su-24024-HMI历史存储空间满了资料取样现象.md",
+      "source_faq_file": "guide_faq_datalog_001.md",
       "check_condition": "datalog_count > 0 and not datalog_retention_configured",
       "fix_advice": "资料取样必须设置历史文件保留上限/覆盖策略，防止存储空间写满导致采样中断。"
     },
@@ -197,7 +197,7 @@
       "rule_id": "FAQ-DATALOG-002",
       "category": "datalog",
       "severity": "info",
-      "source_faq_file": "FAQ-0057-Zj-24023-资料取样非连续地址.md",
+      "source_faq_file": "guide_faq_datalog_002.md",
       "check_condition": "datalog_count >= 2",
       "fix_advice": "若需采集非连续 PLC 地址，建议先通过周期数据传送汇集至连续 LW 缓冲再统一资料取样。",
       "kind": "advisory"
@@ -206,7 +206,7 @@
       "rule_id": "FAQ-SECURITY-001",
       "category": "security",
       "severity": "warning",
-      "source_faq_file": "DEM-0004-Su-24010-用户密码错误5次锁屏10分钟.md",
+      "source_faq_file": "guide_faq_security_001.md",
       "check_condition": "write_widget_count > 0 and not has_security_lockout",
       "fix_advice": "含关键参数写入的产线工程建议配置操作员等级权限与连续密码错误锁定策略（如 5 次错锁 10 分钟）。",
       "kind": "advisory"
@@ -215,7 +215,7 @@
       "rule_id": "FAQ-INTERLOCK-001",
       "category": "interlock",
       "severity": "warning",
-      "source_faq_file": "DEM-0010-Sz-22001-HMI 主屏与cMT Viewer客户端 互锁解决方案_V1.2_V1.2.md",
+      "source_faq_file": "guide_faq_interlock_001.md",
       "check_condition": "write_widget_count > 0 and is_cmt_series",
       "fix_advice": "cMT X 多端访问（主屏 + cMT Viewer/VNC）建议增加操作权互锁，防止双端同时误写同一寄存器。",
       "kind": "advisory"
@@ -225,7 +225,7 @@
       "category": "oplog",
       "kind": "defect",
       "severity": "warning",
-      "source_faq_file": "FAQ-0028-Su-24033- 模板操作记录区分轴描述.md",
+      "source_faq_file": "guide_faq_oplog_001.md",
       "check_condition": "has_write_without_oplog",
       "fix_advice": "关键写操作控件建议开启操作记录并在描述中带上轴号/工位名（或绑定 2D 文字库），便于事后追责。"
     },
@@ -234,7 +234,7 @@
       "category": "display",
       "kind": "defect",
       "severity": "error",
-      "source_faq_file": "FAQ-0011-Su-24016-常见问题正确操作手册-黑屏.md",
+      "source_faq_file": "guide_faq_screen_001.md",
       "check_condition": "business_window_count == 0",
       "fix_advice": "工程缺少有效业务画面（启动窗口为空）可能导致上电黑屏，请确认启动窗口 ID 有效。"
     }

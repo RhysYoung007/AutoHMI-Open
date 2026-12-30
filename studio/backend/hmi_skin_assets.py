@@ -5,7 +5,7 @@
   1. 程序化生成对齐旗舰级白色 GMP 工业质感的抗锯齿圆角卡片、深蓝内嵌 LCD 数值槽、
      顶栏徽标/状态胶囊/双语按钮、底部 5 键双态导航皮肤 PNG；
   2. 基于 3D 透视投影 + Blinn-Phong 金属各向异性拉丝着色 + 玻璃菲涅尔高光渲染
-     博世 AIM-3000 安瓿瓶/西林瓶全自动灯检机 16 帧实体 3D CAD 序列帧
+     医药级 GMP-3000 安瓿瓶/西林瓶全自动灯检机 16 帧实体 3D CAD 序列帧
      （0..11 帧：平稳连续运转；12..15 帧：红瓶异物/HVLD 微漏放电与精准剔废联动），
      同步可导出预览 GIF 与高清静态帧用于离线复核；
   3. 100% 离线确定性产出，零外链 CDN，零额外重型 3D 库依赖。
@@ -351,7 +351,7 @@ def render_speed_gauge_frame(bpm: int, w: int = 216, h: int = 174) -> Image.Imag
 
 
 # ---------------------------------------------------------------------------
-# 二、写实 3D CAD 拉丝 316L 不锈钢博世 AIM-3000 灯检机多帧物理渲染器
+# 二、写实 3D CAD 拉丝 316L 不锈钢医药级 GMP-3000 灯检机多帧物理渲染器
 # ---------------------------------------------------------------------------
 
 def _brushed_metal_cylinder(
@@ -695,7 +695,7 @@ def render_aim3000_3d_stage_frame(
     h: int = 584,
     total_normal_frames: int = 12,
 ) -> Image.Image:
-    """渲染单帧写实 3D CAD 拉丝不锈钢博世 AIM-3000 灯检机画面（真实前后遮挡 + 龙门光学梁 + 物理材质）。"""
+    """渲染单帧写实 3D CAD 拉丝不锈钢医药级 GMP-3000 灯检机画面（真实前后遮挡 + 龙门光学梁 + 物理材质）。"""
     is_ng_seq = frame_idx >= total_normal_frames
     ng_step = (frame_idx - total_normal_frames) if is_ng_seq else -1
     norm_t = (frame_idx % total_normal_frames) / float(total_normal_frames)
@@ -880,7 +880,7 @@ def render_aim3000_3d_stage_frame(
 # ---------------------------------------------------------------------------
 
 def generate_aim3000_assets(asset_dir: str | Path) -> dict[str, Any]:
-    """离线生成博世 AIM-3000 全套皮肤 PNG 与 16 帧写实 3D CAD 序列，返回路径字典。"""
+    """离线生成医药级 GMP-3000 全套皮肤 PNG 与 16 帧写实 3D CAD 序列，返回路径字典。"""
     out = Path(asset_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
     frames_dir = out / "stage_3d_frames"
@@ -942,7 +942,7 @@ def generate_aim3000_assets(asset_dir: str | Path) -> dict[str, Any]:
     _save("btn_action_sm", render_pill_button(200, 48, outer_bg="#FFFFFF", top_hex="#0A66C2", bot_hex="#084C91", border_hex="#06396E", highlight_hex="#7DD3FC"))
     _save("btn_fault_sm", render_pill_button(200, 48, outer_bg="#FFFFFF", top_hex="#DC2626", bot_hex="#991B1B", border_hex="#7F1D1D", highlight_hex="#FCA5A5"))
 
-    # 5. 16 帧写实 3D CAD 拉丝不锈钢博世 AIM-3000 工艺舱序列帧
+    # 5. 16 帧写实 3D CAD 拉丝不锈钢医药级 GMP-3000 工艺舱序列帧
     stage_frames: list[str] = []
     pil_frames: list[Image.Image] = []
     for idx in range(16):

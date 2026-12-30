@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+from collections import Counter
 import gzip
 import hashlib
 import re
@@ -18,7 +19,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from .weintek_codec import SYMBOLIC_COMPAT_DRIVERS, symbolic_compat_for_drivers
 from .weintek_codec.archive_patcher import PatchValidationError, patch_archive_bytes
@@ -133,17 +134,103 @@ def extract_binding_map(archive_or_ir: dict[str, Any]) -> dict[str, str]:
     return out
 
 
+def _extract_win_key(binding_key: str) -> str:
+    s = str(binding_key or "")
+    if "_obj" in s:
+        return s.split("_obj", 1)[0]
+    if ":" in s:
+        return s.split(":", 1)[0]
+    return s
+
+
+def _norm_local_cmp(addr: str) -> str:
+    s = str(addr or "").strip().upper()
+    if s.startswith(("LW-", "LB-", "RW-", "PLW-", "PLB-")):
+        return s.replace("-", "", 1)
+    return s
+
+
 def diff_bindings(
     before_map: dict[str, str],
     after_map: dict[str, str],
     *,
     authorized_keys: set[str] | None = None,
+    mode: Literal["index", "multiset"] = "index",
+    authorized_added: set[tuple[str, str]] | None = None,
 ) -> dict[str, Any]:
-    """绑定守恒闸门（Fail-Closed）：拦截未授权的外部 PLC 地址被替换成 LW/LB 假地址。"""
+    """绑定守恒闸门（Fail-Closed）：拦截未授权的外部 PLC 地址被替换成 LW/LB 假地址或丢失。
+
+    - ``mode="index"``（默认，保持向后兼容）：按控件 key 逐项精确比对，适合原位不增删控件的 whmi/2 微创修改。
+    - ``mode="multiset"``：按 ``(window_key, address)`` 逐窗多重集比对，兼容插入零绑定静态底图导致的控件序号平移，
+      同时支持通过 ``authorized_added`` 显式放行授权新增的只读 Local HMI 展示地址（如 ``("w32", "LW500")``）。
+    """
     auth = authorized_keys or set()
     changed: list[dict[str, Any]] = []
     illegal_downgrades: list[dict[str, Any]] = []
     missing_external: list[dict[str, Any]] = []
+
+    if mode == "multiset":
+        auth_pairs = {(_extract_win_key(wk), _norm_local_cmp(ad)) for wk, ad in (authorized_added or set())}
+        c_before: Counter[tuple[str, str]] = Counter()
+        c_after: Counter[tuple[str, str]] = Counter()
+        for k, ad in before_map.items():
+            c_before[(_extract_win_key(k), str(ad).strip())] += 1
+        for k, ad in after_map.items():
+            c_after[(_extract_win_key(k), str(ad).strip())] += 1
+
+        missing_c = c_before - c_after
+        added_c = c_after - c_before
+
+        missing_list: list[dict[str, Any]] = []
+        added_list: list[dict[str, Any]] = []
+        unauthorized_added: list[dict[str, Any]] = []
+        missing_by_win: dict[str, list[str]] = {}
+
+        for (wk, old_addr), cnt in sorted(missing_c.items()):
+            rec = {"window": wk, "old": old_addr, "count": cnt}
+            missing_list.append(rec)
+            if _is_external_addr(old_addr):
+                missing_external.append({"key": f"{wk}:{old_addr}", "old": old_addr, "count": cnt, "reason": "EXTERNAL_BINDING_DROPPED"})
+                missing_by_win.setdefault(wk, []).append(old_addr)
+            changed.append({"key": f"{wk}:{old_addr}", "old": old_addr, "new": None, "authorized": False})
+
+        for (wk, new_addr), cnt in sorted(added_c.items()):
+            is_auth = (wk, _norm_local_cmp(new_addr)) in auth_pairs
+            rec = {"window": wk, "new": new_addr, "count": cnt, "authorized": is_auth}
+            added_list.append(rec)
+            if not is_auth:
+                unauthorized_added.append(rec)
+                if _is_local_addr(new_addr) and missing_by_win.get(wk):
+                    illegal_downgrades.append(
+                        {
+                            "key": f"{wk}:{new_addr}",
+                            "old": missing_by_win[wk][0],
+                            "new": new_addr,
+                            "authorized": False,
+                            "reason": "EXTERNAL_DOWNGRADED_TO_LOCAL_FAKE",
+                        }
+                    )
+            changed.append({"key": f"{wk}:{new_addr}", "old": None, "new": new_addr, "authorized": is_auth})
+
+        ok = (
+            len(illegal_downgrades) == 0
+            and len(missing_external) == 0
+            and len(missing_list) == 0
+            and len(unauthorized_added) == 0
+        )
+        return {
+            "ok": ok,
+            "mode": "multiset",
+            "before_count": len(before_map),
+            "after_count": len(after_map),
+            "changed_count": len(changed),
+            "changed": changed,
+            "illegal_downgrades": illegal_downgrades,
+            "missing_external": missing_external,
+            "missing": missing_list,
+            "added": added_list,
+            "unauthorized_added": unauthorized_added,
+        }
 
     for key, old_addr in before_map.items():
         new_addr = after_map.get(key)
